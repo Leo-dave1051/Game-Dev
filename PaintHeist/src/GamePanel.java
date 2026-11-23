@@ -1714,226 +1714,220 @@ public class GamePanel extends JPanel {
             g.drawRect(2, 2, WIDTH - 5, HEIGHT - 5);
         }
 
-        // Top HUD Bar background gradient with smoked glass backing
-        g.setPaint(new GradientPaint(0, 0, new Color(16, 18, 26, 250), 0, 68, new Color(9, 11, 16, 252)));
-        g.fillRect(0, 0, WIDTH, 68);
+        // --- Simplified Sleek Top HUD Bar (Obsidian Glass Strip) ---
+        int hudH = 52;
+        g.setPaint(new GradientPaint(0, 0, new Color(14, 16, 22, 245), 0, hudH, new Color(9, 11, 16, 250)));
+        g.fillRect(0, 0, WIDTH, hudH);
 
-        // Metallic gold accent bottom border with glow
-        g.setColor(new Color(45, 38, 28));
-        g.fillRect(0, 66, WIDTH, 3);
-        g.setPaint(new GradientPaint(0, 66, new Color(245, 215, 120), WIDTH / 2, 66, new Color(175, 130, 65)));
-        g.fillRect(0, 66, WIDTH, 2);
+        // Refined hairline gold divider
+        g.setColor(new Color(36, 30, 22));
+        g.fillRect(0, hudH - 2, WIDTH, 2);
+        g.setPaint(new GradientPaint(0, hudH - 2, new Color(215, 185, 95, 200), WIDTH / 2, hudH - 2, new Color(140, 105, 50, 140)));
+        g.fillRect(0, hudH - 2, WIDTH, 1);
+        g.setColor(new Color(6, 7, 10, 180));
+        g.fillRect(0, hudH, WIDTH, 1);
 
-        // 1. BRAND & MISSION (Left)
-        g.setFont(new Font("Monospaced", Font.BOLD, 17));
-        g.setColor(new Color(255, 222, 135));
-        g.drawString("PAINTHEIST", 16, 25);
-
+        // ==========================================
+        // 1. ZONE 1 (LEFT): Mission & Objective
+        // ==========================================
         String levelName = world != null && world.getLevel() != null ? world.getLevel().getName().toUpperCase() : "GALLERY";
-        if (levelName.length() > 20) levelName = levelName.substring(0, 18) + "..";
-        g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(new Color(175, 185, 205));
-        g.drawString(levelName, 16, 39);
+        if (levelName.length() > 22) levelName = levelName.substring(0, 20) + "..";
+        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+        g.setColor(new Color(255, 220, 130));
+        g.drawString(levelName, 18, 17);
+        int lvlW = g.getFontMetrics().stringWidth(levelName);
 
-        // Subtle infiltration status badge (compact: 110px wide, well clear of pill at x=175)
-        g.setColor(new Color(22, 26, 36, 210));
-        g.fillRoundRect(16, 45, 110, 16, 4, 4);
-        g.setColor(new Color(45, 55, 75));
-        g.drawRoundRect(16, 45, 110, 16, 4, 4);
+        // Subtle infiltration status dot & label
+        int statusX = 26 + lvlW;
         Color statusDotColor = game.getSuspicion() == 0 ? new Color(46, 204, 113)
             : game.getSuspicion() < 60 ? new Color(241, 196, 15) : new Color(231, 76, 60);
         g.setColor(statusDotColor);
-        g.fillOval(22, 50, 6, 6);
+        g.fillOval(statusX, 10, 6, 6);
         g.setFont(new Font("Monospaced", Font.BOLD, 8));
-        g.setColor(new Color(215, 225, 235));
+        g.setColor(new Color(175, 185, 205));
         String statusText = game.getSuspicion() == 0 ? "INFILTRATING"
             : game.getSuspicion() < 60 ? "INVESTIGATING" : "HIGH ALERT";
-        g.drawString(statusText, 32, 57);
+        g.drawString(statusText, statusX + 10, 16);
 
-        // 2. HEIST OBJECTIVE PILL
-        int objX = 175;
-        int objY = 12;
-        int objW = 185;
-        int objH = 44;
+        // Objective line
         boolean allStolen = game.getStolenCount() == game.getTargetCount();
-        Color objBg = allStolen ? new Color(18, 48, 30, 220) : new Color(24, 27, 38, 220);
-        Color objBorder = allStolen ? new Color(52, 199, 89) : new Color(55, 65, 85);
-        g.setColor(objBg);
-        g.fillRoundRect(objX, objY, objW, objH, 8, 8);
-        g.setColor(objBorder);
-        g.drawRoundRect(objX, objY, objW, objH, 8, 8);
-
-        g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(allStolen ? new Color(120, 240, 160) : new Color(180, 190, 205));
-        g.drawString(allStolen ? "HEIST STATUS: UNLOCKED" : "PRIMARY OBJECTIVE", objX + 10, objY + 16);
-
         g.setFont(new Font("Monospaced", Font.BOLD, 11));
         if (allStolen) {
             double pulse = (Math.sin(animationFrame * 0.2) + 1.0) / 2.0;
             g.setColor(new Color(130 + (int)(125 * pulse), 255, 150));
-            g.drawString("ESCAPE TO THE EXIT!", objX + 10, objY + 34);
+            g.drawString("★ ESCAPE TO EXIT!", 18, 38);
         } else {
             g.setColor(Color.WHITE);
-            g.drawString("FORGE & SWAP ARTWORK", objX + 10, objY + 34);
+            g.drawString("FORGE & SWAP ARTWORK", 18, 38);
         }
 
-        // 3. TARGET ART SATCHEL (Visual Mini Frames)
-        int satchelX = 368;
-        int satchelY = 12;
-        int satchelW = 122;
-        int satchelH = 44;
-        g.setColor(new Color(24, 27, 38, 220));
-        g.fillRoundRect(satchelX, satchelY, satchelW, satchelH, 8, 8);
-        g.setColor(new Color(55, 65, 85));
-        g.drawRoundRect(satchelX, satchelY, satchelW, satchelH, 8, 8);
+        // Compact Satchel Badge
+        int objTextW = g.getFontMetrics().stringWidth(allStolen ? "★ ESCAPE TO EXIT!" : "FORGE & SWAP ARTWORK");
+        int satchelBadgeX = 26 + objTextW;
+        int satchelBadgeW = 104;
+        int satchelBadgeH = 18;
+        int satchelBadgeY = 25;
+
+        g.setColor(new Color(22, 26, 36, 220));
+        g.fillRoundRect(satchelBadgeX, satchelBadgeY, satchelBadgeW, satchelBadgeH, 4, 4);
+        g.setColor(allStolen ? new Color(52, 199, 89, 180) : new Color(60, 70, 90));
+        g.drawRoundRect(satchelBadgeX, satchelBadgeY, satchelBadgeW, satchelBadgeH, 4, 4);
+
+        // Draw small canvas frame icon inside badge
+        int cvX = satchelBadgeX + 6;
+        int cvY = satchelBadgeY + 4;
+        g.setColor(new Color(180, 140, 70));
+        g.drawRect(cvX, cvY, 11, 8);
+        g.setColor(allStolen ? new Color(52, 199, 89) : new Color(245, 215, 120));
+        g.fillRect(cvX + 2, cvY + 2, 8, 5);
 
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(new Color(180, 190, 205));
-        g.drawString("LOOT SATCHEL (" + game.getStolenCount() + "/" + game.getTargetCount() + ")", satchelX + 8, satchelY + 16);
+        g.setColor(allStolen ? new Color(130, 240, 160) : new Color(245, 215, 120));
+        String satchelStr = (allStolen ? "✓ " : "") + game.getStolenCount() + "/" + game.getTargetCount() + " SWAPPED";
+        g.drawString(satchelStr, cvX + 15, satchelBadgeY + 12);
 
-        // Draw mini frames for each painting
-        int targetCount = Math.min(5, game.getTargetCount());
-        for (int i = 0; i < targetCount; i++) {
-            int fx = satchelX + 9 + i * 22;
-            int fy = satchelY + 22;
-            boolean stolen = i < game.getStolenCount();
-            g.setColor(new Color(12, 14, 20));
-            g.fillRect(fx, fy, 18, 14);
-            if (stolen) {
-                g.setColor(new Color(38, 166, 91));
-                g.fillRect(fx + 2, fy + 2, 14, 10);
-                g.setColor(new Color(255, 215, 0));
-                g.drawRect(fx, fy, 18, 14);
-                g.setColor(Color.WHITE);
-                g.setFont(new Font("Monospaced", Font.BOLD, 8));
-                g.drawString("✓", fx + 5, fy + 11);
-            } else {
-                g.setColor(new Color(95, 80, 60));
-                g.drawRect(fx, fy, 18, 14);
-                g.setColor(new Color(140, 130, 120));
-                g.setFont(new Font("Monospaced", Font.BOLD, 8));
-                g.drawString("?", fx + 6, fy + 11);
-            }
-        }
+        // ==========================================
+        // 2. ZONE 2 (CENTER): Time & Suspicion Capsule
+        // ==========================================
+        int capX = 368;
+        int capY = 7;
+        int capW = 294;
+        int capH = 38;
+        g.setColor(new Color(20, 24, 34, 230));
+        g.fillRoundRect(capX, capY, capW, capH, 6, 6);
+        g.setColor(new Color(50, 60, 80, 180));
+        g.drawRoundRect(capX, capY, capW, capH, 6, 6);
 
-        // 4. MISSION CHRONOMETER
-        int timeX = 498;
-        int timeY = 12;
-        int timeW = 104;
-        int timeH = 44;
+        // --- Left side: Chronometer ---
         boolean lowTime = game.getTimeLeft() < 30;
-        Color timeBg = lowTime ? new Color(48, 18, 20, 230) : new Color(18, 22, 32, 230);
-        Color timeBorder = lowTime ? new Color(230, 60, 60) : new Color(55, 68, 90);
-        g.setColor(timeBg);
-        g.fillRoundRect(timeX, timeY, timeW, timeH, 8, 8);
-        g.setColor(timeBorder);
-        g.drawRoundRect(timeX, timeY, timeW, timeH, 8, 8);
-
-        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        g.setFont(new Font("Monospaced", Font.BOLD, 8));
         g.setColor(lowTime ? new Color(255, 140, 140) : new Color(175, 185, 205));
-        g.drawString("MISSION TIME", timeX + 10, timeY + 16);
+        g.drawString("TIME", capX + 10, capY + 13);
 
         g.setFont(new Font("Monospaced", Font.BOLD, 15));
         g.setColor(lowTime ? new Color(255, 85, 75) : new Color(140, 235, 165));
         String timeStr = String.format("%02d:%02d", game.getTimeLeft() / 60, game.getTimeLeft() % 60);
-        g.drawString(timeStr, timeX + 10, timeY + 35);
+        g.drawString(timeStr, capX + 10, capY + 31);
 
-        // 5. SECURITY SUSPICION & LED GAUGE
-        int suspX = 610;
-        int suspY = 12;
-        int suspW = 180;
-        int suspH = 44;
-        g.setColor(new Color(20, 23, 33, 230));
-        g.fillRoundRect(suspX, suspY, suspW, suspH, 8, 8);
-        g.setColor(new Color(55, 65, 85));
-        g.drawRoundRect(suspX, suspY, suspW, suspH, 8, 8);
+        // Vertical divider inside capsule
+        g.setColor(new Color(45, 55, 75, 160));
+        g.drawLine(capX + 68, capY + 6, capX + 68, capY + capH - 6);
 
+        // --- Right side: Suspicion Meter ---
+        int suspAreaX = capX + 78;
         String alert = game.getAlertStatus();
-        Color alertColor = alert.equals("CALM") ? new Color(46, 204, 113)
-            : alert.equals("CHASE") ? new Color(231, 76, 60) : new Color(243, 156, 18);
+        Color alertColor = alert.equals("CALM") ? new Color(70, 220, 130)
+            : alert.equals("CHASE") ? new Color(255, 75, 75) : new Color(255, 185, 45);
 
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(new Color(180, 190, 205));
-        g.drawString("SUSPICION " + game.getSuspicion() + "%", suspX + 10, suspY + 16);
+        g.setColor(new Color(200, 210, 225));
+        g.drawString("SUSPICION " + game.getSuspicion() + "%", suspAreaX, capY + 13);
 
+        int meterTotalW = 10 * (18 + 2) - 2; // 198px
         g.setColor(alertColor);
-        drawCentered(g, "[" + alert + "]", suspX + suspW - 32, suspY + 16);
+        int alertW = g.getFontMetrics().stringWidth("[" + alert + "]");
+        g.drawString("[" + alert + "]", suspAreaX + meterTotalW - alertW, capY + 13);
 
-        // 10-Segment LED Meter centered inside pill
+        // 10-Segment LED Meter
         int segments = 10;
         int lit = (int) Math.round(game.getSuspicion() / 10.0);
-        int segW = 14;
-        int segH = 11;
+        int segW = 18;
+        int segH = 9;
         int segGap = 2;
-        int totalMeterW = segments * (segW + segGap) - segGap;
-        int barStartX = suspX + (suspW - totalMeterW) / 2;
-        int barY = suspY + 24;
+        int barY = capY + 19;
         for (int i = 0; i < segments; i++) {
-            int sx = barStartX + i * (segW + segGap);
+            int sx = suspAreaX + i * (segW + segGap);
             if (i < lit) {
                 Color c = i < 3 ? new Color(46, 204, 113) : i < 6 ? new Color(241, 196, 15) : new Color(231, 76, 60);
                 g.setColor(c);
                 g.fillRoundRect(sx, barY, segW, segH, 2, 2);
             } else {
-                g.setColor(new Color(36, 42, 55, 140));
+                g.setColor(new Color(32, 38, 50, 160));
                 g.fillRoundRect(sx, barY, segW, segH, 2, 2);
             }
             g.setColor(new Color(15, 18, 25));
             g.drawRoundRect(sx, barY, segW, segH, 2, 2);
         }
 
-        // 6. GADGETS: COIN DISTRACTION & EQUIPMENT
-        int gadgetX = 798;
-        int getY = 12;
-        int getW = 146;
-        int getH = 44;
-        g.setColor(new Color(20, 23, 33, 230));
-        g.fillRoundRect(gadgetX, getY, getW, getH, 8, 8);
-        g.setColor(new Color(55, 65, 85));
-        g.drawRoundRect(gadgetX, getY, getW, getH, 8, 8);
+        // ==========================================
+        // 3. ZONE 3 (RIGHT): Tactical Equipment Dock
+        // ==========================================
+        int eqX = 672;
+        int eqY = 7;
+        int eqW = 272;
+        int eqH = 38;
+        g.setColor(new Color(20, 24, 34, 230));
+        g.fillRoundRect(eqX, eqY, eqW, eqH, 6, 6);
+        g.setColor(new Color(50, 60, 80, 180));
+        g.drawRoundRect(eqX, eqY, eqW, eqH, 6, 6);
 
+        // Distraction Coin Slot
         double distCd = game.getDistractionCooldown();
         boolean coinReady = distCd <= 0;
-        int coinSize = 18;
-        int cx = gadgetX + 8;
-        int cy = getY + 6;
+        int coinSize = 16;
+        int cx = eqX + 10;
+        int cy = eqY + 11;
         g.setColor(coinReady ? new Color(255, 215, 0) : new Color(130, 135, 145));
         g.fillOval(cx, cy, coinSize, coinSize);
         g.setColor(coinReady ? new Color(210, 165, 20) : new Color(90, 95, 105));
         g.drawOval(cx, cy, coinSize, coinSize);
-        g.setColor(Color.WHITE);
+        g.setColor(new Color(20, 18, 12));
         g.setFont(new Font("Monospaced", Font.BOLD, 10));
-        g.drawString("¢", cx + 6, cy + 13);
+        drawCentered(g, "¢", cx + coinSize / 2, cy + 12);
 
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
         g.setColor(coinReady ? new Color(130, 240, 160) : new Color(200, 190, 205));
         String coinStr = coinReady ? "Q: COIN READY" : "Q: " + (int) Math.ceil(distCd) + "s CD";
-        g.drawString(coinStr, gadgetX + 32, getY + 18);
+        g.drawString(coinStr, eqX + 32, eqY + 23);
 
+        // Vertical divider inside equipment dock
+        g.setColor(new Color(45, 55, 75, 160));
+        g.drawLine(eqX + 130, eqY + 6, eqX + 130, eqY + eqH - 6);
+
+        // Secondary Utility / Noise Slot
+        int utilX = eqX + 140;
         if (game.hasSmokeBomb()) {
             boolean active = game.isSmokeActive();
             int bombs = game.getSmokeBombsRemaining();
+            // Draw clean smoke puff icon
+            g.setColor(active ? new Color(110, 235, 255) : new Color(190, 195, 205));
+            g.fillOval(utilX, eqY + 15, 7, 7);
+            g.fillOval(utilX + 4, eqY + 12, 8, 8);
+            g.fillOval(utilX + 8, eqY + 15, 7, 7);
+
             g.setFont(new Font("Monospaced", Font.BOLD, 9));
             if (active) {
                 g.setColor(new Color(110, 235, 255));
-                g.drawString("1/G: SMOKE " + String.format("%.1f", game.getSmokeActiveTimer()) + "s", gadgetX + 8, getY + 36);
+                g.drawString("1: " + String.format("%.1f", game.getSmokeActiveTimer()) + "s", utilX + 20, eqY + 23);
             } else if (bombs > 0) {
                 g.setColor(new Color(245, 215, 120));
-                g.drawString("1/G: SMOKE (x" + bombs + ")", gadgetX + 8, getY + 36);
+                g.drawString("1: SMOKE x" + bombs, utilX + 20, eqY + 23);
             } else {
                 g.setColor(new Color(150, 140, 145));
-                g.drawString("1/G: SMOKE (EMPTY)", gadgetX + 8, getY + 36);
+                g.drawString("1: EMPTY", utilX + 20, eqY + 23);
             }
         } else {
             int noises = game.getNoiseSystem().getEvents().size();
+            Color spkCol = noises == 0 ? new Color(140, 150, 165) : new Color(255, 180, 90);
+            g.setColor(spkCol);
+            // Draw clean speaker icon
+            int spkX = utilX;
+            int spkY = eqY + 13;
+            g.fillRect(spkX, spkY + 3, 3, 5);
+            g.fillPolygon(new int[]{spkX + 3, spkX + 7, spkX + 7, spkX + 3},
+                          new int[]{spkY + 3, spkY, spkY + 10, spkY + 7}, 4);
+            if (noises > 0) {
+                g.drawArc(spkX + 7, spkY + 1, 6, 8, -60, 120);
+            }
+
             g.setFont(new Font("Monospaced", Font.BOLD, 8));
-            g.setColor(noises == 0 ? new Color(140, 150, 165) : new Color(255, 180, 90));
-            g.drawString(noises == 0 ? "NOISE: QUIET" : "NOISE: " + noises + " HEARD", gadgetX + 32, getY + 36);
+            g.setColor(spkCol);
+            g.drawString(noises == 0 ? "NOISE: QUIET" : "NOISE: " + noises + " HEARD", utilX + 18, eqY + 23);
         }
 
-        // Tactical passive loadout chips (under top bar)
-        int chipX = 16;
-        int chipY = 72;
+        // Tactical passive loadout chips (below top bar on left)
+        int chipX = 18;
+        int chipY = 58;
         g.setFont(new Font("Monospaced", Font.BOLD, 8));
         if (game.hasSilentShoes()) {
             drawTacticalChip(g, "👟 SILENT SOLES", chipX, chipY, new Color(46, 204, 113));
@@ -1992,124 +1986,137 @@ public class GamePanel extends JPanel {
 
     private void drawMinimap(Graphics2D g, GameWorld game, int camX, int camY) {
         int mmX = 798;
-        int mmY = 78;
+        int mmY = 58;
         int mmW = 146;
         int mmH = 92;
 
-        // Blueprint backing
-        g.setColor(new Color(10, 20, 36, 215));
-        g.fillRoundRect(mmX, mmY, mmW, mmH, 8, 8);
+        java.awt.Shape oldClip = g.getClip();
+        g.clip(new java.awt.geom.RoundRectangle2D.Double(mmX, mmY, mmW, mmH, 8, 8));
 
-        // Blueprint grid pattern
-        g.setColor(new Color(28, 70, 115, 50));
-        for (int x = mmX + 10; x < mmX + mmW; x += 12) {
-            g.drawLine(x, mmY, x, mmY + mmH);
-        }
-        for (int y = mmY + 10; y < mmY + mmH; y += 12) {
-            g.drawLine(mmX, y, mmX + mmW, y);
+        try {
+            // Blueprint backing
+            g.setColor(new Color(10, 20, 36, 225));
+            g.fillRoundRect(mmX, mmY, mmW, mmH, 8, 8);
+
+            // Blueprint grid pattern
+            g.setColor(new Color(28, 70, 115, 45));
+            for (int x = mmX + 10; x < mmX + mmW; x += 12) {
+                g.drawLine(x, mmY, x, mmY + mmH);
+            }
+            for (int y = mmY + 10; y < mmY + mmH; y += 12) {
+                g.drawLine(mmX, y, mmX + mmW, y);
+            }
+
+            // Mini header
+            g.setFont(new Font("Monospaced", Font.BOLD, 8));
+            g.setColor(new Color(110, 200, 255));
+            g.drawString("RADAR // BLUEPRINT", mmX + 8, mmY + 11);
+
+            MuseumMap map = game.getMap();
+            if (map != null) {
+                int mapW = map.getWidth();
+                int mapH = map.getHeight();
+
+                // Coordinate scaling
+                double sx = (double) (mmW - 12) / mapW;
+                double sy = (double) (mmH - 18) / mapH;
+                int offX = mmX + 6;
+                int offY = mmY + 14;
+
+                // Draw Solids (Walls)
+                g.setColor(new Color(40, 90, 150, 180));
+                for (Rectangle solid : map.getSolids()) {
+                    int bx = offX + (int) (solid.x * sx);
+                    int by = offY + (int) (solid.y * sy);
+                    int bw = Math.max(2, (int) (solid.width * sx));
+                    int bh = Math.max(2, (int) (solid.height * sy));
+                    g.fillRect(bx, by, bw, bh);
+                }
+
+                // Draw Exits
+                g.setColor(new Color(46, 204, 113));
+                for (Rectangle exit : map.getExits()) {
+                    int ex = offX + (int) (exit.x * sx);
+                    int ey = offY + (int) (exit.y * sy);
+                    g.fillRect(ex, ey, Math.max(3, (int) (exit.width * sx)), Math.max(3, (int) (exit.height * sy)));
+                }
+
+                // Draw Loot (Valuables)
+                for (MuseumLoot item : map.getLoot()) {
+                    if (!item.isCollected()) {
+                        int lx = offX + (int) ((item.getX() + item.getWidth() / 2.0) * sx);
+                        int ly = offY + (int) ((item.getY() + item.getHeight() / 2.0) * sy);
+                        g.setColor(new Color(255, 230, 90));
+                        g.fillRect(lx - 1, ly - 1, 2, 2);
+                    }
+                }
+
+                // Draw Paintings
+                for (MuseumMap.Painting p : map.getPaintings()) {
+                    int px = offX + (int) ((p.getX() + MuseumMap.Painting.WIDTH / 2.0) * sx);
+                    int py = offY + (int) ((p.getY() + MuseumMap.Painting.HEIGHT / 2.0) * sy);
+                    if (p.isStolen()) {
+                        g.setColor(new Color(46, 204, 113));
+                        g.fillRect(px - 1, py - 1, 3, 3);
+                    } else {
+                        g.setColor(new Color(255, 215, 0));
+                        g.fillRect(px - 1, py - 1, 3, 3);
+                    }
+                }
+
+                // Draw Guards
+                for (Guard guard : game.getGuards()) {
+                    int gx = offX + (int) (guard.centerX() * sx);
+                    int gy = offY + (int) (guard.centerY() * sy);
+                    boolean alert = guard.getState() == Guard.State.CHASE;
+                    g.setColor(alert ? new Color(255, 60, 60) : new Color(245, 170, 50));
+                    g.fillOval(gx - 2, gy - 2, 4, 4);
+
+                    // Fixed Vision cone pointer: use exact facing angle (never raw multiplied coordinates)
+                    double angle = guard.getFacingAngle();
+                    int fx = (int) Math.round(Math.cos(angle) * 5);
+                    int fy = (int) Math.round(Math.sin(angle) * 5);
+                    g.drawLine(gx, gy, gx + fx, gy + fy);
+                }
+
+                // Draw Cameras
+                for (SecurityCamera cam : game.getCameras()) {
+                    int cx = offX + (int) (cam.getX() * sx);
+                    int cy = offY + (int) (cam.getY() * sy);
+                    g.setColor(new Color(75, 200, 240));
+                    g.fillOval(cx - 1, cy - 1, 3, 3);
+                    double camAngle = cam.getFacingAngle();
+                    g.setColor(new Color(75, 200, 240, 120));
+                    g.drawLine(cx, cy, (int)(cx + Math.cos(camAngle) * 4), (int)(cy + Math.sin(camAngle) * 4));
+                }
+
+                // Camera Viewport box on Radar
+                g.setColor(new Color(120, 200, 255, 110));
+                int cvx = offX + (int) (camX * sx);
+                int cvy = offY + (int) (camY * sy);
+                int cvw = Math.max(4, (int) (WIDTH * sx));
+                int cvh = Math.max(4, (int) (HEIGHT * sy));
+                g.drawRect(cvx, cvy, cvw, cvh);
+
+                // Draw Player Blip
+                int plX = offX + (int) (game.getPlayerCenterX() * sx);
+                int plY = offY + (int) (game.getPlayerCenterY() * sy);
+                g.setColor(Color.WHITE);
+                g.fillOval(plX - 2, plY - 2, 5, 5);
+
+                // Sonar Radar sweep circle
+                double sweep = (animationFrame * 0.08) % (Math.PI * 2);
+                int sweepLen = 18;
+                g.setColor(new Color(80, 210, 255, 75));
+                g.drawLine(plX, plY, (int) (plX + Math.cos(sweep) * sweepLen), (int) (plY + Math.sin(sweep) * sweepLen));
+            }
+        } finally {
+            g.setClip(oldClip);
         }
 
         // Radar corner frame
-        g.setColor(new Color(50, 140, 215, 160));
+        g.setColor(new Color(50, 140, 215, 170));
         g.drawRoundRect(mmX, mmY, mmW, mmH, 8, 8);
-
-        // Mini header
-        g.setFont(new Font("Monospaced", Font.BOLD, 8));
-        g.setColor(new Color(110, 200, 255));
-        g.drawString("RADAR // BLUEPRINT", mmX + 8, mmY + 11);
-
-        MuseumMap map = game.getMap();
-        if (map == null) return;
-        int mapW = map.getWidth();
-        int mapH = map.getHeight();
-
-        // Coordinate scaling
-        double sx = (double) (mmW - 12) / mapW;
-        double sy = (double) (mmH - 18) / mapH;
-        int offX = mmX + 6;
-        int offY = mmY + 14;
-
-        // Draw Solids (Walls)
-        g.setColor(new Color(40, 90, 150, 180));
-        for (Rectangle solid : map.getSolids()) {
-            int bx = offX + (int) (solid.x * sx);
-            int by = offY + (int) (solid.y * sy);
-            int bw = Math.max(2, (int) (solid.width * sx));
-            int bh = Math.max(2, (int) (solid.height * sy));
-            g.fillRect(bx, by, bw, bh);
-        }
-
-        // Draw Exits
-        g.setColor(new Color(46, 204, 113));
-        for (Rectangle exit : map.getExits()) {
-            int ex = offX + (int) (exit.x * sx);
-            int ey = offY + (int) (exit.y * sy);
-            g.fillRect(ex, ey, Math.max(3, (int) (exit.width * sx)), Math.max(3, (int) (exit.height * sy)));
-        }
-
-        // Draw Loot (Valuables)
-        for (MuseumLoot item : map.getLoot()) {
-            if (!item.isCollected()) {
-                int lx = offX + (int) ((item.getX() + item.getWidth() / 2.0) * sx);
-                int ly = offY + (int) ((item.getY() + item.getHeight() / 2.0) * sy);
-                g.setColor(new Color(255, 230, 90));
-                g.fillRect(lx - 1, ly - 1, 2, 2);
-            }
-        }
-
-        // Draw Paintings
-        for (MuseumMap.Painting p : map.getPaintings()) {
-            int px = offX + (int) ((p.getX() + MuseumMap.Painting.WIDTH / 2.0) * sx);
-            int py = offY + (int) ((p.getY() + MuseumMap.Painting.HEIGHT / 2.0) * sy);
-            if (p.isStolen()) {
-                g.setColor(new Color(46, 204, 113));
-                g.fillRect(px - 1, py - 1, 3, 3);
-            } else {
-                g.setColor(new Color(255, 215, 0));
-                g.fillRect(px - 1, py - 1, 3, 3);
-            }
-        }
-
-        // Draw Guards
-        for (Guard guard : game.getGuards()) {
-            int gx = offX + (int) (guard.centerX() * sx);
-            int gy = offY + (int) (guard.centerY() * sy);
-            boolean alert = guard.getState() == Guard.State.CHASE;
-            g.setColor(alert ? new Color(255, 60, 60) : new Color(245, 170, 50));
-            g.fillOval(gx - 2, gy - 2, 4, 4);
-
-            // Vision cone dot
-            Point facing = guard.getFacing();
-            g.drawLine(gx, gy, gx + facing.x * 4, gy + facing.y * 4);
-        }
-
-        // Draw Cameras
-        for (SecurityCamera cam : game.getCameras()) {
-            int cx = offX + (int) (cam.getX() * sx);
-            int cy = offY + (int) (cam.getY() * sy);
-            g.setColor(new Color(75, 200, 240));
-            g.fillOval(cx - 1, cy - 1, 3, 3);
-        }
-
-        // Camera Viewport box on Radar
-        g.setColor(new Color(120, 200, 255, 130));
-        int cvx = offX + (int) (camX * sx);
-        int cvy = offY + (int) (camY * sy);
-        int cvw = Math.max(4, (int) (WIDTH * sx));
-        int cvh = Math.max(4, (int) (HEIGHT * sy));
-        g.drawRect(cvx, cvy, cvw, cvh);
-
-        // Draw Player Blip
-        int plX = offX + (int) (game.getPlayerCenterX() * sx);
-        int plY = offY + (int) (game.getPlayerCenterY() * sy);
-        g.setColor(Color.WHITE);
-        g.fillOval(plX - 2, plY - 2, 5, 5);
-
-        // Sonar Radar sweep circle
-        double sweep = (animationFrame * 0.08) % (Math.PI * 2);
-        int sweepLen = 18;
-        g.setColor(new Color(80, 210, 255, 75));
-        g.drawLine(plX, plY, (int) (plX + Math.cos(sweep) * sweepLen), (int) (plY + Math.sin(sweep) * sweepLen));
     }
 
     private void drawPrompt(Graphics2D g, GameWorld game) {
