@@ -335,7 +335,11 @@ public class LoadingPanel extends JPanel {
         if (sprite == null) return;
         Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(sprite, centerX - width / 2, baseline - height, width, height, null);
+        int drawW = width;
+        if (sprite.getHeight() > 0) {
+            drawW = (int) Math.round(height * ((double) sprite.getWidth() / sprite.getHeight()));
+        }
+        g.drawImage(sprite, centerX - drawW / 2, baseline - height, drawW, height, null);
         if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
     }
 

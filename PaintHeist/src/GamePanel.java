@@ -73,7 +73,7 @@ public class GamePanel extends JPanel {
         }
 
         BufferedImage[] getThiefLoadingFrames() {
-            BufferedImage[] strip = playerSprites[ACTION_ROW_START[WALK_ACTION] + 3];
+            BufferedImage[] strip = playerSprites[ACTION_ROW_START[RUN_ACTION] + 3];
             if (strip.length <= 4) return strip;
             BufferedImage[] four = new BufferedImage[4];
             System.arraycopy(strip, 0, four, 0, 4);
@@ -1505,20 +1505,28 @@ public class GamePanel extends JPanel {
         if (game.isHidden()) {
             return;
         }
-        int x = (int) Math.round(game.getPlayerCenterX() - SPRITE_WIDTH / 2.0);
-        int y = (int) Math.round(game.getPlayerBottomY() - SPRITE_HEIGHT);
-        g.setColor(new Color(0, 0, 0, 110));
-        g.fillOval(x + 8, y + SPRITE_HEIGHT - 8, SPRITE_WIDTH - 16, 7);
         BufferedImage frame = getTintedPlayerFrame(getPlayerSpriteFrame(game), levelManager.getSelectedOutfit());
+        int drawW = SPRITE_WIDTH;
+        int drawH = SPRITE_HEIGHT;
+        if (frame != null && frame.getHeight() > 0) {
+            drawW = (int) Math.round(SPRITE_HEIGHT * ((double) frame.getWidth() / frame.getHeight()));
+        }
+        int x = (int) Math.round(game.getPlayerCenterX() - drawW / 2.0);
+        int y = (int) Math.round(game.getPlayerBottomY() - drawH);
+
+        g.setColor(new Color(0, 0, 0, 110));
+        g.fillOval((int) Math.round(game.getPlayerCenterX() - (SPRITE_WIDTH - 16) / 2.0),
+            (int) Math.round(game.getPlayerBottomY() - 8), SPRITE_WIDTH - 16, 7);
+
         if (game.isSneaking()) {
             Composite previous = g.getComposite();
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.75f));
-            g.drawImage(frame, x, y, SPRITE_WIDTH, SPRITE_HEIGHT, null);
-            drawPlayerAccessory(g, x, y, SPRITE_WIDTH, SPRITE_HEIGHT, levelManager.getSelectedAccessory(), playerDirectionRow);
+            g.drawImage(frame, x, y, drawW, drawH, null);
+            drawPlayerAccessory(g, x, y, drawW, drawH, levelManager.getSelectedAccessory(), playerDirectionRow);
             g.setComposite(previous);
         } else {
-            g.drawImage(frame, x, y, SPRITE_WIDTH, SPRITE_HEIGHT, null);
-            drawPlayerAccessory(g, x, y, SPRITE_WIDTH, SPRITE_HEIGHT, levelManager.getSelectedAccessory(), playerDirectionRow);
+            g.drawImage(frame, x, y, drawW, drawH, null);
+            drawPlayerAccessory(g, x, y, drawW, drawH, levelManager.getSelectedAccessory(), playerDirectionRow);
         }
     }
 
@@ -1550,11 +1558,20 @@ public class GamePanel extends JPanel {
 
     private static BufferedImage[][] loadPlayerSpriteFrames() {
         try {
-            BufferedImage[] idleFrames = splitSpriteStrip(readPlayerSpriteSheet("Idle.png"));
+            BufferedImage[] idleFrames = splitSpriteStrip(readPlayerSpriteSheet("Idle.png", "PainterThief_Idle_-Sheet-removebg-preview.png"));
             BufferedImage[] frontWalkFrames = splitSpriteStrip(readPlayerSpriteSheet("Front Walk.png"));
             BufferedImage[] backWalkFrames = splitSpriteStrip(readPlayerSpriteSheet("Back.png"));
             BufferedImage[] leftWalkFrames = splitSpriteStrip(readPlayerSpriteSheet("Left Walk.png", "Left walk.png"));
             BufferedImage[] rightWalkFrames = splitSpriteStrip(readPlayerSpriteSheet("Right Walk.png"));
+
+            BufferedImage[] frontRunFrames = splitSpriteStrip(readPlayerSpriteSheet(
+                "Front Run.png", "PainterThief_Front.png", "Front Walk.png"));
+            BufferedImage[] backRunFrames = splitSpriteStrip(readPlayerSpriteSheet(
+                "Back Run.png", "PainterThief-Sheet-removebg-preview.png", "Back.png"));
+            BufferedImage[] leftRunFrames = splitSpriteStrip(readPlayerSpriteSheet(
+                "Left Run.png", "PainterThief-_Left_running_-removebg-preview.png", "Left Walk.png", "Left walk.png"));
+            BufferedImage[] rightRunFrames = splitSpriteStrip(readPlayerSpriteSheet(
+                "Right Run.png", "Painter_Right_Running_-removebg-preview.png", "Right Walk.png"));
 
             BufferedImage[][] frames = new BufferedImage[SPRITE_ROWS][SPRITE_COLUMNS];
             BufferedImage[][] directionalWalkFrames = {
@@ -1563,15 +1580,18 @@ public class GamePanel extends JPanel {
                 buildAnimationFrames(leftWalkFrames),
                 buildAnimationFrames(rightWalkFrames)
             };
+            BufferedImage[][] directionalRunFrames = {
+                buildAnimationFrames(frontRunFrames),
+                buildAnimationFrames(backRunFrames),
+                buildAnimationFrames(leftRunFrames),
+                buildAnimationFrames(rightRunFrames)
+            };
 
             for (int direction = 0; direction < 4; direction++) {
                 frames[ACTION_ROW_START[IDLE_ACTION] + direction] = buildAnimationFrames(idleFrames);
-            }
-
-            for (int action = WALK_ACTION; action < ACTION_ROW_START.length; action++) {
-                for (int direction = 0; direction < 4; direction++) {
-                    frames[ACTION_ROW_START[action] + direction] = directionalWalkFrames[direction];
-                }
+                frames[ACTION_ROW_START[WALK_ACTION] + direction] = directionalWalkFrames[direction];
+                frames[ACTION_ROW_START[RUN_ACTION] + direction] = directionalRunFrames[direction];
+                frames[ACTION_ROW_START[SNEAK_ACTION] + direction] = directionalWalkFrames[direction];
             }
             return frames;
         } catch (IOException exception) {
