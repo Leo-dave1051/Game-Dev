@@ -32,6 +32,7 @@ public final class MuseumMap {
     private final List<LaserBarrier> laserBarriers = new ArrayList<>();
     private final List<MovableObject> movableObjects = new ArrayList<>();
     private final List<SecretPassage> secretPassages = new ArrayList<>();
+    private final List<InteractiveDoor> doors = new ArrayList<>();
     private final List<MuseumLoot> loot = new ArrayList<>();
     private BufferedImage staticLayer;
     private double securityDisabledSeconds;
@@ -65,6 +66,7 @@ public final class MuseumMap {
         for (LaserBarrier.Data data : level.getLaserPatterns()) laserBarriers.add(data.createBarrier());
         for (MovableObject.Data data : level.getMovableObjects()) movableObjects.add(data.createObject());
         for (SecretPassage.Data data : level.getSecretPassages()) secretPassages.add(data.createPassage());
+        for (InteractiveDoor.Data data : level.getDoors()) doors.add(data.createDoor());
         copyInto(cases, solids);
         copyInto(benches, solids);
         copyInto(statues, solids);
@@ -120,6 +122,7 @@ public final class MuseumMap {
             barrier.update(dt, securityDisabledSeconds > 0);
         }
         for (SecretPassage passage : secretPassages) passage.update(dt);
+        for (InteractiveDoor door : doors) door.update(dt, false);
     }
 
     public boolean activateNearbySwitch(double x, double y) {
@@ -140,6 +143,9 @@ public final class MuseumMap {
     public boolean isBlocked(Rectangle actor) {
         for (Rectangle solid : solids) if (actor.intersects(solid)) return true;
         for (MovableObject object : movableObjects) if (actor.intersects(object.getBounds())) return true;
+        for (InteractiveDoor door : doors) {
+            if (door.isBlockingMovement() && actor.intersects(door.getClosedBounds())) return true;
+        }
         for (SecretPassage passage : secretPassages) {
             if (!passage.isDiscovered()
                 && (actor.intersects(passage.getFirstEntrance())
@@ -264,6 +270,36 @@ public final class MuseumMap {
         return Collections.emptyList();
     }
 
+    public List<InteractiveDoor> getDoors() {
+        return Collections.unmodifiableList(doors);
+    }
+
+    public InteractiveDoor getNearbyDoor(double x, double y) {
+        for (InteractiveDoor door : doors) {
+            if (door.getInteractionZone().contains(x, y)) return door;
+        }
+        return null;
+    }
+
+    public InteractiveDoor getDoorIntersecting(Rectangle bounds) {
+        for (InteractiveDoor door : doors) {
+            if (bounds.intersects(door.getClosedBounds())) return door;
+        }
+        return null;
+    }
+
+    public InteractiveDoor tryPushDoor(Rectangle actorBounds, boolean isSprinting) {
+        for (InteractiveDoor door : doors) {
+            if (actorBounds.intersects(door.getInteractionZone())) {
+                if (!door.isOpen()) {
+                    door.open(isSprinting);
+                    return door;
+                }
+            }
+        }
+        return null;
+    }
+
     /** Steps along a throw vector and stops before hitting walls or solid obstacles. */
     public Point2D.Double getThrowTarget(double startX, double startY, double dirX, double dirY, double maxDistance) {
         int mapW = getWidth();
@@ -299,6 +335,9 @@ public final class MuseumMap {
         Line2D.Double ray = new Line2D.Double(x1, y1, x2, y2);
         for (Rectangle solid : solids) if (ray.intersects(solid)) return false;
         for (MovableObject object : movableObjects) if (ray.intersects(object.getBounds())) return false;
+        for (InteractiveDoor door : doors) {
+            if (door.isBlockingVision() && ray.intersects(door.getClosedBounds())) return false;
+        }
         for (SecretPassage passage : secretPassages) {
             if (!passage.isDiscovered()
                 && (ray.intersects(passage.getFirstEntrance()) || ray.intersects(passage.getSecondEntrance()))) {

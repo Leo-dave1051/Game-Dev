@@ -936,6 +936,7 @@ public class GamePanel extends JPanel {
         worldG.translate(-camX, -camY);
 
         map.draw(worldG, game.getPlayerCenterX(), game.getPlayerCenterY());
+        drawDoors(worldG, map.getDoors(), game.getNearbyDoor());
         if (levelManager.isVisionConesEnabled()) {
             drawGuardVision(worldG, game.getGuards());
         }
@@ -966,6 +967,9 @@ public class GamePanel extends JPanel {
             drawMinimap(g, game, camX, camY);
             if (levelManager.isPromptsEnabled()) {
                 drawPrompt(g, game);
+            }
+            if (game.isHidden()) {
+                drawHidingStealthVignette(g, game);
             }
         }
     }
@@ -1057,20 +1061,198 @@ public class GamePanel extends JPanel {
         }
     }
 
+    private void drawDoors(Graphics2D g, java.util.List<InteractiveDoor> doors, InteractiveDoor nearbyDoor) {
+        for (InteractiveDoor door : doors) {
+            int dx = door.getX();
+            int dy = door.getY();
+            int dw = door.getWidth();
+            int dh = door.getHeight();
+            boolean horizontal = door.isHorizontal();
+            double progress = door.getOpenProgress();
+
+            // Threshold frame beneath doorway
+            g.setColor(new Color(42, 34, 28));
+            g.fillRect(dx - 1, dy - 1, dw + 2, dh + 2);
+            g.setColor(new Color(28, 22, 18));
+            g.drawRect(dx - 1, dy - 1, dw + 2, dh + 2);
+
+            // Door Leaf rendering
+            if (horizontal) {
+                int panelW = (int) Math.round(dw * (1.0 - progress * 0.78));
+                int leafX = dx;
+                int leafY = dy;
+                int leafH = dh;
+
+                // Threshold slat markers
+                g.setColor(new Color(75, 58, 45, 120));
+                for (int tx = dx + 6; tx < dx + dw - 6; tx += 12) {
+                    g.drawLine(tx, dy + 2, tx, dy + dh - 2);
+                }
+
+                if (panelW > 2) {
+                    g.setColor(new Color(96, 62, 42));
+                    g.fillRect(leafX, leafY, panelW, leafH);
+                    g.setColor(new Color(138, 92, 62));
+                    g.fillRect(leafX + 2, leafY + 2, panelW - 4, leafH - 4);
+                    g.setColor(new Color(72, 45, 30));
+                    g.drawRect(leafX, leafY, panelW, leafH);
+
+                    // Brass Handle
+                    if (panelW > 16) {
+                        int hx = leafX + panelW - 12;
+                        int hy = leafY + leafH / 2;
+                        g.setColor(new Color(245, 205, 95));
+                        g.fillOval(hx - 3, hy - 3, 6, 6);
+                        g.setColor(new Color(160, 115, 35));
+                        g.drawOval(hx - 3, hy - 3, 6, 6);
+                    }
+                }
+            } else {
+                int panelH = (int) Math.round(dh * (1.0 - progress * 0.78));
+                int leafX = dx;
+                int leafY = dy;
+                int leafW = dw;
+
+                // Threshold slat markers
+                g.setColor(new Color(75, 58, 45, 120));
+                for (int ty = dy + 6; ty < dy + dh - 6; ty += 12) {
+                    g.drawLine(dx + 2, ty, dx + dw - 2, ty);
+                }
+
+                if (panelH > 2) {
+                    g.setColor(new Color(96, 62, 42));
+                    g.fillRect(leafX, leafY, leafW, panelH);
+                    g.setColor(new Color(138, 92, 62));
+                    g.fillRect(leafX + 2, leafY + 2, leafW - 4, panelH - 4);
+                    g.setColor(new Color(72, 45, 30));
+                    g.drawRect(leafX, leafY, leafW, panelH);
+
+                    // Brass Handle
+                    if (panelH > 16) {
+                        int hx = leafX + leafW / 2;
+                        int hy = leafY + panelH - 12;
+                        g.setColor(new Color(245, 205, 95));
+                        g.fillOval(hx - 3, hy - 3, 6, 6);
+                        g.setColor(new Color(160, 115, 35));
+                        g.drawOval(hx - 3, hy - 3, 6, 6);
+                    }
+                }
+            }
+
+            // Proximity interaction badge
+            if (door == nearbyDoor && levelManager.isPromptsEnabled()) {
+                int bob = (int) Math.round(Math.sin(animationFrame * 0.16) * 3);
+                int badgeW = 76;
+                int badgeH = 20;
+                int bx = dx + dw / 2 - badgeW / 2;
+                int by = dy - 24 + bob;
+
+                g.setColor(new Color(12, 15, 22, 230));
+                g.fillRoundRect(bx, by, badgeW, badgeH, 5, 5);
+                g.setColor(new Color(255, 215, 0));
+                g.drawRoundRect(bx, by, badgeW, badgeH, 5, 5);
+
+                // [E] Keycap
+                int kx = bx + 3;
+                int ky = by + 2;
+                g.setColor(new Color(210, 165, 60));
+                g.fillRoundRect(kx, ky, 15, 15, 3, 3);
+                g.setColor(new Color(255, 238, 150));
+                g.fillRoundRect(kx + 1, ky + 1, 13, 11, 2, 2);
+                g.setColor(new Color(35, 25, 10));
+                g.setFont(new Font("Monospaced", Font.BOLD, 9));
+                g.drawString("E", kx + 4, ky + 10);
+
+                g.setFont(new Font("Monospaced", Font.BOLD, 8));
+                g.setColor(new Color(255, 240, 200));
+                g.drawString(door.isOpen() ? "CLOSE" : "DOOR", kx + 20, by + 13);
+            }
+        }
+    }
+
+    private void drawHidingStealthVignette(Graphics2D g, GameWorld game) {
+        int w = getWidth();
+        int h = getHeight();
+
+        // Screen edge vignette shadow
+        for (int layer = 0; layer < 6; layer++) {
+            int inset = layer * 18;
+            int alpha = 45 - layer * 7;
+            g.setColor(new Color(5, 5, 10, Math.max(0, alpha)));
+            g.fillRect(0, 0, w, inset + 18);
+            g.fillRect(0, h - inset - 18, w, inset + 18);
+            g.fillRect(0, 0, inset + 18, h);
+            g.fillRect(w - inset - 18, 0, inset + 18, h);
+        }
+
+        // Horizontal locker ventilation slat shadows
+        g.setColor(new Color(0, 0, 0, 95));
+        for (int y = 60; y < 140; y += 14) {
+            g.fillRect(0, y, w, 5);
+        }
+        for (int y = h - 160; y < h - 70; y += 14) {
+            g.fillRect(0, y, w, 5);
+        }
+
+        // Heartbeat pulse glow
+        double pulse = (Math.sin(animationFrame * 0.22) + 1.0) / 2.0;
+        int pulseAlpha = (int) (pulse * 35);
+        g.setColor(new Color(180, 20, 20, pulseAlpha));
+        g.drawRect(4, 4, w - 8, h - 8);
+        g.drawRect(8, 8, w - 16, h - 16);
+
+        // Center bottom status badge
+        int rw = 290;
+        int rh = 28;
+        int rx = w / 2 - rw / 2;
+        int ry = h - 68;
+
+        g.setColor(new Color(15, 18, 26, 235));
+        g.fillRoundRect(rx, ry, rw, rh, 8, 8);
+        g.setColor(new Color(119, 232, 160));
+        g.drawRoundRect(rx, ry, rw, rh, 8, 8);
+
+        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+        g.setColor(new Color(130, 245, 175));
+        drawCentered(g, "🕶 CONCEALED IN HIDING SPOT", rx + rw / 2, ry + 13);
+        g.setFont(new Font("Monospaced", Font.PLAIN, 9));
+        g.setColor(new Color(200, 220, 210));
+        drawCentered(g, "PRESS [E] OR [WASD] TO STEP OUT", rx + rw / 2, ry + 24);
+    }
+
     private void drawNoiseIndicators(Graphics2D g, java.util.List<NoiseSystem.NoiseEvent> events) {
         for (NoiseSystem.NoiseEvent event : events) {
             double progress = 1.0 - event.getProgress();
-            int radius = 9 + (int) (Math.min(90, event.getRadius() * 0.24) * progress);
             int x = (int) Math.round(event.getX());
             int y = (int) Math.round(event.getY());
+            double maxR = Math.min(180, event.getRadius() * 0.45);
+            int radiusOuter = 8 + (int) (maxR * progress);
+            int radiusInner = 4 + (int) (maxR * 0.55 * progress);
+
             boolean alarm = event.getSource().contains("alarm");
-            Color color = alarm ? new Color(255, 88, 75) : new Color(246, 212, 139);
-            int alpha = Math.max(12, 125 - (int) (progress * 90));
-            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha));
-            g.drawOval(x - radius, y - radius, radius * 2, radius * 2);
+            boolean doorSlam = event.getSource().contains("door") || event.getSource().contains("slam");
+            Color baseColor = alarm ? new Color(255, 65, 60)
+                : doorSlam ? new Color(255, 145, 45) : new Color(250, 215, 115);
+
+            int alphaOuter = Math.max(0, (int) (140 * (1.0 - progress)));
+            int alphaInner = Math.max(0, (int) (90 * (1.0 - progress)));
+
+            // Outer expanding ripple ring
+            g.setColor(new Color(baseColor.getRed(), baseColor.getGreen(), baseColor.getBlue(), alphaOuter));
+            g.drawOval(x - radiusOuter, y - radiusOuter, radiusOuter * 2, radiusOuter * 2);
+
+            // Inner concentric wave
+            if (radiusInner > 2) {
+                g.setColor(new Color(baseColor.getRed(), baseColor.getGreen(), baseColor.getBlue(), alphaInner));
+                g.drawOval(x - radiusInner, y - radiusInner, radiusInner * 2, radiusInner * 2);
+            }
+
+            // Impact center point & source tag
             if (progress < 0.45) {
+                g.setColor(new Color(baseColor.getRed(), baseColor.getGreen(), baseColor.getBlue(), 180));
                 g.fillOval(x - 3, y - 3, 6, 6);
                 g.setFont(new Font("Monospaced", Font.BOLD, 8));
+                g.setColor(new Color(255, 240, 200, 210));
                 g.drawString(event.getSource().toUpperCase(), x + 7, y - 6);
             }
         }
@@ -1527,6 +1709,39 @@ public class GamePanel extends JPanel {
         } else {
             g.drawImage(frame, x, y, drawW, drawH, null);
             drawPlayerAccessory(g, x, y, drawW, drawH, levelManager.getSelectedAccessory(), playerDirectionRow);
+        }
+
+        // Stamina gauge beneath player when sprinting, recovering, or exhausted
+        if (game.getStamina() < game.getMaxStamina() || game.isExhausted()) {
+            int barW = 28;
+            int barH = 4;
+            int bx = (int) Math.round(game.getPlayerCenterX() - barW / 2.0);
+            int by = (int) Math.round(game.getPlayerBottomY() + 4);
+
+            g.setColor(new Color(14, 16, 22, 220));
+            g.fillRoundRect(bx - 1, by - 1, barW + 2, barH + 2, 3, 3);
+
+            int fillW = (int) Math.round(barW * (game.getStamina() / game.getMaxStamina()));
+            Color stamColor;
+            if (game.isExhausted()) {
+                boolean flash = ((animationFrame / 4) % 2) == 0;
+                stamColor = flash ? new Color(245, 55, 50) : new Color(180, 40, 35);
+            } else if (game.getStamina() < 30.0) {
+                stamColor = new Color(245, 135, 45);
+            } else {
+                stamColor = new Color(245, 205, 65);
+            }
+
+            g.setColor(stamColor);
+            g.fillRoundRect(bx, by, Math.max(0, fillW), barH, 2, 2);
+            g.setColor(new Color(70, 60, 50, 180));
+            g.drawRoundRect(bx - 1, by - 1, barW + 2, barH + 2, 3, 3);
+
+            if (game.isExhausted()) {
+                g.setFont(new Font("Monospaced", Font.BOLD, 8));
+                g.setColor(new Color(255, 75, 70));
+                drawCentered(g, "WINDED!", (int) game.getPlayerCenterX(), by + 13);
+            }
         }
     }
 
@@ -2059,6 +2274,16 @@ public class GamePanel extends JPanel {
                     int ex = offX + (int) (exit.x * sx);
                     int ey = offY + (int) (exit.y * sy);
                     g.fillRect(ex, ey, Math.max(3, (int) (exit.width * sx)), Math.max(3, (int) (exit.height * sy)));
+                }
+
+                // Draw Doors on minimap
+                for (InteractiveDoor door : map.getDoors()) {
+                    int dmx = offX + (int) (door.getX() * sx);
+                    int dmy = offY + (int) (door.getY() * sy);
+                    int dmw = Math.max(2, (int) (door.getWidth() * sx));
+                    int dmh = Math.max(2, (int) (door.getHeight() * sy));
+                    g.setColor(door.isOpen() ? new Color(110, 210, 255, 140) : new Color(225, 175, 95, 220));
+                    g.fillRect(dmx, dmy, dmw, dmh);
                 }
 
                 // Draw Loot (Valuables)

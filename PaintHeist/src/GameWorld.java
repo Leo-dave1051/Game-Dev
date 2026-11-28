@@ -32,6 +32,7 @@ public final class GameWorld {
     private int timeLeft;
     private MuseumMap.Painting activePainting;
     private MuseumMap.HideSpot nearbyHideSpot;
+    private InteractiveDoor nearbyDoor;
     private MovableObject nearbyMovableObject;
     private SecretPassage nearbySecretPassage;
     private MuseumMap.HideSpot hidingIn;
@@ -41,6 +42,11 @@ public final class GameWorld {
     private boolean moving;
     private boolean sprinting;
     private boolean sneaking;
+    private double stamina = 100.0;
+    private static final double MAX_STAMINA = 100.0;
+    private boolean exhausted = false;
+    private double exhaustedTimer = 0.0;
+    private double heartbeatTimer = 0.0;
     private boolean gameOver;
     private boolean won;
     private int detectionIncidents;
@@ -114,6 +120,7 @@ public final class GameWorld {
         map.updateSecurity(dt);
         activePainting = findNearbyPainting();
         nearbyHideSpot = findNearbyHideSpot();
+        nearbyDoor = map.getNearbyDoor(getPlayerCenterX(), getPlayerCenterY());
         nearbyMovableObject = map.getNearbyMovableObject(getPlayerCenterX(), getPlayerCenterY());
         nearbySecretPassage = map.getNearbyPassage(getPlayerCenterX(), getPlayerCenterY());
         SecretPassage approachedPassage = map.discoverPassageByApproach(
@@ -134,6 +141,36 @@ public final class GameWorld {
             moving = false;
             sprinting = false;
             sneaking = false;
+            stamina = Math.min(MAX_STAMINA, stamina + dt * 26.0);
+
+            // Heartbeat suspense when guards walk near your hiding spot
+            double closestGuardDist = Double.MAX_VALUE;
+            for (Guard guard : guards) {
+                double dist = Point.distance(guard.centerX(), guard.centerY(), bounds.getCenterX(), bounds.getCenterY());
+                if (dist < closestGuardDist) closestGuardDist = dist;
+
+                if (guard.getTargetedHideSpot() == hidingIn) {
+                    if (dist <= 36) {
+                        guard.incrementCheckHideSpotTimer(dt);
+                        if (guard.getCheckHideSpotTimer() >= 0.85) {
+                            gameOver = true;
+                            endReason = "A guard saw you hide and pulled you out of the " + hidingIn.getName() + "!";
+                            SoundEffects.play(SoundEffects.Cue.BUSTED);
+                        }
+                    }
+                }
+            }
+
+            if (closestGuardDist <= 85) {
+                heartbeatTimer -= dt;
+                if (heartbeatTimer <= 0) {
+                    heartbeatTimer = 0.85;
+                    SoundEffects.play(SoundEffects.Cue.HEARTBEAT);
+                }
+            } else {
+                heartbeatTimer = 0.2;
+            }
+
             boolean moveKey = input.up || input.down || input.left || input.right;
             if (hideCooldown <= 0 && (interactPressed || moveKey)) {
                 hidingIn = null;
@@ -145,6 +182,22 @@ public final class GameWorld {
                 if (moveKey) {
                     movePlayer(dt, input);
                 }
+            }
+        } else if (interactPressed && nearbyDoor != null) {
+            nearbyDoor.toggle(sprinting);
+            interactPressed = false;
+            if (nearbyDoor.isOpen()) {
+                if (sprinting) {
+                    makeNoise(185, 0.9);
+                    SoundEffects.play(SoundEffects.Cue.DOOR_SLAM);
+                    showMessage("DOOR SLAMMED OPEN! The loud bang alerted guards!", 2.2);
+                } else {
+                    SoundEffects.play(SoundEffects.Cue.DOOR_OPEN);
+                    showMessage("Door opened quietly.", 1.5);
+                }
+            } else {
+                SoundEffects.play(SoundEffects.Cue.DOOR_OPEN);
+                showMessage("Door closed.", 1.5);
             }
         } else if (interactPressed && nearbySecretPassage != null
             && !nearbySecretPassage.isDiscovered()) {
@@ -160,8 +213,23 @@ public final class GameWorld {
             interactPressed = false;
             makeNoise(75, 0.25);
             SoundEffects.play(SoundEffects.Cue.HIDE);
-            showMessage("Hidden. Guards cannot see you here.", 2.0);
             moving = false;
+
+            // Check if any guard witnessed the player entering this hiding spot!
+            boolean witnessed = false;
+            for (Guard guard : guards) {
+                if (guard.isPlayerVisible()
+                    || (guard.getState() == Guard.State.CHASE && Point.distance(guard.centerX(), guard.centerY(), getPlayerCenterX(), getPlayerCenterY()) <= 260)) {
+                    guard.targetWitnessedHideSpot(nearbyHideSpot);
+                    witnessed = true;
+                }
+            }
+            if (witnessed) {
+                showMessage("A guard saw you jump into the " + nearbyHideSpot.getName() + "!", 2.5);
+                SoundEffects.play(SoundEffects.Cue.ALERT);
+            } else {
+                showMessage("Hidden in " + nearbyHideSpot.getName() + ". Guards cannot see you here.", 2.0);
+            }
         } else if (interactPressed && getNearbyLoot() != null) {
             MuseumLoot nearLoot = getNearbyLoot();
             nearLoot.collect();
@@ -311,12 +379,33 @@ public final class GameWorld {
         double dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
         double length = Math.hypot(dx, dy);
         moving = length > 0;
-        sprinting = moving && input.sprint;
+
+        if (exhausted) {
+            exhaustedTimer -= dt;
+            if (exhaustedTimer <= 0) {
+                exhausted = false;
+            }
+        }
+
+        sprinting = moving && input.sprint && !exhausted && stamina > 0;
         sneaking = moving && input.sneak && !sprinting;
+
+        if (sprinting) {
+            stamina = Math.max(0, stamina - dt * 24.0);
+            if (stamina <= 0) {
+                exhausted = true;
+                exhaustedTimer = 1.8;
+                sprinting = false;
+            }
+        } else if (!exhausted) {
+            double recoveryRate = sneaking ? 28.0 : (!moving ? 32.0 : 16.0);
+            stamina = Math.min(MAX_STAMINA, stamina + dt * recoveryRate);
+        }
+
         if (length == 0) return;
         facingX = dx / length;
         facingY = dy / length;
-        double speed = sprinting ? SPRINT_SPEED : sneaking ? WALK_SPEED * 0.62 : WALK_SPEED;
+        double speed = sprinting ? SPRINT_SPEED : sneaking ? WALK_SPEED * 0.60 : WALK_SPEED;
         dx = dx / length * speed * dt;
         dy = dy / length * speed * dt;
         moveAxis(dx, 0);
@@ -327,21 +416,19 @@ public final class GameWorld {
             if (sprinting) {
                 footstepTimer = 0.28;
                 SoundEffects.play(SoundEffects.Cue.FOOTSTEP);
+                double rad = hasSilentShoes ? 72.0 : 155.0;
+                double str = hasSilentShoes ? 0.35 : 0.85;
+                makeNoise(rad, str);
             } else if (!sneaking) {
-                footstepTimer = 0.44;
+                footstepTimer = 0.48;
                 if (!hasSilentShoes) {
                     SoundEffects.play(SoundEffects.Cue.FOOTSTEP);
+                    makeNoise(48.0, 0.25);
                 }
             } else {
-                footstepTimer = 0.60;
+                footstepTimer = 0.62;
+                // Sneaking emits 0 noise!
             }
-        }
-
-        if (sprinting && noiseCooldown <= 0) {
-            double rad = hasSilentShoes ? 68.0 : 162.0;
-            double str = hasSilentShoes ? 0.32 : 0.82;
-            makeNoise(rad, str);
-            noiseCooldown = 0.45;
         }
     }
 
@@ -358,20 +445,34 @@ public final class GameWorld {
             } else {
                 Rectangle nextBounds = new Rectangle((int) Math.round(nextX), (int) Math.round(nextY),
                     PLAYER_WIDTH, PLAYER_HEIGHT);
-                MovableObject object = map.getMovableObjectIntersecting(nextBounds);
-                if (object != null && map.tryPushObject(nextBounds, sx, sy, sprinting)
-                    && map.canStandAt(nextX, nextY, PLAYER_WIDTH, PLAYER_HEIGHT)) {
+                InteractiveDoor door = map.tryPushDoor(nextBounds, sprinting);
+                if (door != null) {
+                    if (sprinting) {
+                        makeNoise(190, 0.95);
+                        SoundEffects.play(SoundEffects.Cue.DOOR_SLAM);
+                        showMessage("DOOR KICKED OPEN! Guards heard the loud slam!", 2.2);
+                    } else {
+                        SoundEffects.play(SoundEffects.Cue.DOOR_OPEN);
+                        showMessage("Door pushed open.", 1.5);
+                    }
                     playerX = nextX;
                     playerY = nextY;
-                    if (objectNoiseCooldown <= 0 && object.getNoiseRadius() > 0) {
-                        Rectangle bounds = object.getBounds();
-                        makeNoiseAt(bounds.getCenterX(), bounds.getCenterY(),
-                            object.getNoiseRadius(), 0.75, object.getName());
-                        objectNoiseCooldown = 0.7;
-                    }
                 } else {
-                    LaserBarrier barrier = map.getActiveLaserContact(nextBounds);
-                    if (barrier != null) triggerLaserAlarm(barrier);
+                    MovableObject object = map.getMovableObjectIntersecting(nextBounds);
+                    if (object != null && map.tryPushObject(nextBounds, sx, sy, sprinting)
+                        && map.canStandAt(nextX, nextY, PLAYER_WIDTH, PLAYER_HEIGHT)) {
+                        playerX = nextX;
+                        playerY = nextY;
+                        if (objectNoiseCooldown <= 0 && object.getNoiseRadius() > 0) {
+                            Rectangle bounds = object.getBounds();
+                            makeNoiseAt(bounds.getCenterX(), bounds.getCenterY(),
+                                object.getNoiseRadius(), 0.75, object.getName());
+                            objectNoiseCooldown = 0.7;
+                        }
+                    } else {
+                        LaserBarrier barrier = map.getActiveLaserContact(nextBounds);
+                        if (barrier != null) triggerLaserAlarm(barrier);
+                    }
                 }
             }
         }
@@ -575,6 +676,10 @@ public final class GameWorld {
     public boolean isMoving() { return moving; }
     public boolean isSprinting() { return sprinting; }
     public boolean isSneaking() { return sneaking; }
+    public double getStamina() { return stamina; }
+    public double getMaxStamina() { return MAX_STAMINA; }
+    public boolean isExhausted() { return exhausted; }
+    public InteractiveDoor getNearbyDoor() { return nearbyDoor; }
     public boolean isHidden() { return hidingIn != null; }
     public boolean hasDistractionEffect() { return distractionEffectTimer > 0; }
     public double getDistractionX() { return distractionX; }
@@ -705,6 +810,10 @@ public final class GameWorld {
         if (!message.isEmpty()) return message;
         if (hidingIn != null) return "E  EXIT " + hidingIn.getName().toUpperCase() + "  (OR MOVE TO STEP OUT)";
         if (nearbyHideSpot != null) return "E  HIDE IN " + nearbyHideSpot.getName().toUpperCase();
+        if (nearbyDoor != null) {
+            return "E  " + (nearbyDoor.isOpen() ? "CLOSE " : "OPEN ") + nearbyDoor.getName().toUpperCase()
+                + (nearbyDoor.isOpen() ? "" : " (OR PUSH THROUGH)");
+        }
         MuseumLoot nearLoot = getNearbyLoot();
         if (nearLoot != null) return "E  STEAL " + nearLoot.getName().toUpperCase() + "  (+$" + nearLoot.getValue() + ")";
         if (nearbySecretPassage != null) {

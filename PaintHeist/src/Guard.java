@@ -57,6 +57,12 @@ public final class Guard {
     private String speechBubbleText;
     private Color speechBubbleColor = Color.WHITE;
     private double speechBubbleTimer;
+    private double lastSeenPlayerX;
+    private double lastSeenPlayerY;
+    private MuseumMap.HideSpot targetedHideSpot;
+    private double checkHideSpotTimer;
+    private double inspectLookAroundTimer;
+    private double inspectBaseAngle;
 
     public Guard(String name, double x, double y, int speed, Point... route) {
         this(name, GuardType.REGULAR, x, y, speed, route);
@@ -83,13 +89,20 @@ public final class Guard {
         double previousY = y;
         double playerCenterX = playerX + 10;
         double playerCenterY = playerY + 12;
-        double distance = Point.distance(centerX(), centerY(), playerCenterX, playerCenterY);
+        double dx = playerCenterX - centerX();
+        double dy = playerCenterY - centerY();
+        double distance = Math.hypot(dx, dy);
 
+        double angleToPlayer = Math.atan2(dy, dx);
+        double facingAngle = getFacingAngle();
+        double angleDiffDeg = Math.abs(Math.toDegrees(normalizeAngle(angleToPlayer - facingAngle)));
         double visionMaxDist = getVisionRadius();
 
-        playerVisible = !hidden && distance <= visionMaxDist
-            && (distance < 16 || inVisionCone(playerCenterX, playerCenterY))
-            && map.hasLineOfSight(centerX(), centerY(), playerCenterX, playerCenterY);
+        boolean inCone = distance <= visionMaxDist && angleDiffDeg <= getVisionAngleDegrees();
+        boolean nearTouch = distance <= 22; // Thief touching guard from behind
+        boolean hasLoS = map.hasLineOfSight(centerX(), centerY(), playerCenterX, playerCenterY);
+
+        playerVisible = !hidden && (inCone || nearTouch) && hasLoS;
 
         if (speechBubbleTimer > 0) {
             speechBubbleTimer = Math.max(0, speechBubbleTimer - dt);
@@ -102,87 +115,135 @@ public final class Guard {
             if (state == State.INSPECTING_ART) {
                 inspectingPainting = null;
             }
-
-            // Instantly fill overhead bar to 100% (bright red) and trigger immediate chase
-            suspicion = 100.0;
-            detectionStage = DetectionStage.CHASE;
+            lastSeenPlayerX = playerX;
+            lastSeenPlayerY = playerY;
             lostSightTimer = 0;
-            goalX = playerX;
-            goalY = playerY;
 
-            // Turn toward the player immediately when spotted
-            double dx = playerCenterX - centerX();
-            double dy = playerCenterY - centerY();
-            double dist = Math.hypot(dx, dy);
-            if (dist > 0.001) {
-                facingX = dx / dist;
-                facingY = dy / dist;
+            // Direct core sightline vs peripheral
+            boolean inDirectCore = (angleDiffDeg <= 18.0) || (distance <= 48.0);
+            double detectionRate;
+            if (inDirectCore) {
+                detectionRate = sprinting ? 240.0 : 160.0;
+            } else {
+                if (sneaking) {
+                    detectionRate = 26.0; // Sneaking gives ~3.5s in peripheral vision!
+                } else if (sprinting) {
+                    detectionRate = 120.0;
+                } else {
+                    detectionRate = 56.0;
+                }
             }
 
-            if (state != State.CHASE) {
-                state = State.CHASE;
-                stateTimer = 0;
-                searchTimer = 0;
-                setSpeechBubble("HALT! INTRUDER!", new Color(255, 60, 60), 2.2);
+            // If already chasing, stay at 100%
+            if (state == State.CHASE) {
+                suspicion = 100.0;
+                goalX = playerX;
+                goalY = playerY;
+            } else {
+                suspicion = Math.min(100.0, suspicion + dt * detectionRate);
+            }
+
+            // Turn towards player
+            if (distance > 0.001) {
+                facingX = dx / distance;
+                facingY = dy / distance;
+            }
+
+            if (suspicion >= 95.0) {
+                suspicion = 100.0;
+                detectionStage = DetectionStage.CHASE;
+                goalX = playerX;
+                goalY = playerY;
+                if (state != State.CHASE) {
+                    state = State.CHASE;
+                    stateTimer = 0;
+                    searchTimer = 0;
+                    setSpeechBubble("HALT! INTRUDER!", new Color(255, 60, 60), 2.2);
+                }
+            } else if (suspicion >= 60.0) {
+                detectionStage = DetectionStage.INVESTIGATING;
+                goalX = playerX;
+                goalY = playerY;
+                if (state == State.PATROL) {
+                    state = State.INSPECT;
+                    stateTimer = 0;
+                    inspectLookAroundTimer = 0;
+                    inspectBaseAngle = angleToPlayer;
+                    setSpeechBubble("Who's there?!", new Color(255, 160, 40), 1.5);
+                }
+            } else if (suspicion >= 22.0) {
+                detectionStage = DetectionStage.SUSPICIOUS;
+                if (speechBubbleTimer <= 0) {
+                    setSpeechBubble("...?", new Color(255, 215, 80), 0.8);
+                }
+            } else {
+                detectionStage = DetectionStage.UNAWARE;
             }
         } else {
             // Player is not directly visible
             if (state == State.CHASE) {
                 lostSightTimer += dt;
-                if (lostSightTimer >= 1.8) {
+                goalX = lastSeenPlayerX;
+                goalY = lastSeenPlayerY;
+                if (lostSightTimer >= 2.0 || hasReachedGoal(lastSeenPlayerX, lastSeenPlayerY)) {
                     state = State.SEARCH;
-                    searchAnchorX = goalX;
-                    searchAnchorY = goalY;
+                    searchAnchorX = lastSeenPlayerX;
+                    searchAnchorY = lastSeenPlayerY;
                     searchTimer = 0;
                     searchOffset = 0;
                     stateTimer = 0;
                     setSpeechBubble("Where did they go?!", new Color(245, 175, 50), 2.0);
                 }
-                double decayRate = 12.0;
-                suspicion = Math.max(0.0, suspicion - dt * decayRate);
+                suspicion = Math.max(0.0, suspicion - dt * 14.0);
             } else if (state == State.INSPECT) {
                 stateTimer += dt;
-                // While investigating a sound/disturbance out of sight, the bar fills slowly
-                suspicion = Math.min(62.0, suspicion + dt * 10.0);
-
-                // If guard reaches suspicious spot and player is gone, investigate briefly then return
-                if (hasReachedGoal(goalX, goalY) || stateTimer >= 4.5) {
-                    state = State.RETURN;
-                    stateTimer = 0;
-                    setSpeechBubble("Nothing here... false alarm.", new Color(180, 210, 180), 2.0);
+                if (hasReachedGoal(goalX, goalY) || stateTimer >= 4.0) {
+                    inspectLookAroundTimer += dt;
+                    double sweep = Math.sin(inspectLookAroundTimer * 4.0) * 0.7;
+                    facingX = Math.cos(inspectBaseAngle + sweep);
+                    facingY = Math.sin(inspectBaseAngle + sweep);
+                    if (inspectLookAroundTimer >= 1.6) {
+                        state = State.RETURN;
+                        stateTimer = 0;
+                        inspectLookAroundTimer = 0;
+                        setSpeechBubble("Nothing here... false alarm.", new Color(180, 210, 180), 2.0);
+                    }
                 }
+                suspicion = Math.max(0.0, suspicion - dt * 8.0);
+            } else if (state == State.SEARCH) {
+                double decayRate = 10.0;
+                suspicion = Math.max(0.0, suspicion - dt * decayRate);
             } else {
-                // Suspicion decays smoothly when returning or back on patrol
-                double decayRate = state == State.SEARCH ? 10.0 : 20.0;
+                double decayRate = 22.0;
                 suspicion = Math.max(0.0, suspicion - dt * decayRate);
             }
 
-            if (suspicion >= 100.0) detectionStage = DetectionStage.CHASE;
-            else if (suspicion >= 92.0) detectionStage = DetectionStage.ALERT;
+            if (suspicion >= 95.0) detectionStage = DetectionStage.CHASE;
             else if (suspicion >= 60.0) detectionStage = DetectionStage.INVESTIGATING;
-            else if (suspicion >= 15.0) detectionStage = DetectionStage.SUSPICIOUS;
+            else if (suspicion >= 22.0) detectionStage = DetectionStage.SUSPICIOUS;
             else detectionStage = DetectionStage.UNAWARE;
         }
 
         // --- Noise reaction ---
         if (!playerVisible && hasNoise && state != State.CHASE && state != State.SEARCH
-            && state != State.INSPECTING_ART
-            && Point.distance(centerX(), centerY(), noiseX, noiseY) <= noiseRadius) {
-            goalX = noiseX - WIDTH / 2.0;
-            goalY = noiseY - HEIGHT / 2.0;
-
-            // Slowly rise when hearing footsteps and noise
+            && state != State.INSPECTING_ART) {
             double noiseDist = Point.distance(centerX(), centerY(), noiseX, noiseY);
-            double proximityFactor = Math.max(0.0, 1.0 - (noiseDist / Math.max(1.0, noiseRadius)));
-            double riseRate = 16.0 + 14.0 * proximityFactor;
-            if (sprinting) riseRate *= 1.4;
+            if (noiseDist <= noiseRadius) {
+                goalX = noiseX - WIDTH / 2.0;
+                goalY = noiseY - HEIGHT / 2.0;
+                double proximityFactor = Math.max(0.0, 1.0 - (noiseDist / Math.max(1.0, noiseRadius)));
+                double riseRate = 22.0 + 32.0 * proximityFactor;
+                if (sprinting) riseRate *= 1.4;
 
-            suspicion = Math.min(65.0, suspicion + riseRate * dt);
-            detectionStage = suspicion >= 60.0 ? DetectionStage.INVESTIGATING : DetectionStage.SUSPICIOUS;
-            if (state != State.INSPECT) {
-                state = State.INSPECT;
-                stateTimer = 0;
-                setSpeechBubble("...?", new Color(255, 215, 80), 1.8);
+                suspicion = Math.min(85.0, suspicion + riseRate);
+                detectionStage = suspicion >= 60.0 ? DetectionStage.INVESTIGATING : DetectionStage.SUSPICIOUS;
+                if (state != State.INSPECT) {
+                    state = State.INSPECT;
+                    stateTimer = 0;
+                    inspectLookAroundTimer = 0;
+                    inspectBaseAngle = Math.atan2(noiseY - centerY(), noiseX - centerX());
+                    setSpeechBubble("What was that noise?!", new Color(255, 215, 80), 1.8);
+                }
             }
         }
 
@@ -202,12 +263,12 @@ public final class Guard {
                 if (inspectingPainting != null) {
                     double targetCenterX = inspectingPainting.getX() + MuseumMap.Painting.WIDTH / 2.0;
                     double targetCenterY = inspectingPainting.getY() + MuseumMap.Painting.HEIGHT / 2.0;
-                    double dx = targetCenterX - centerX();
-                    double dy = targetCenterY - centerY();
-                    double dist = Math.hypot(dx, dy);
+                    double pdx = targetCenterX - centerX();
+                    double pdy = targetCenterY - centerY();
+                    double dist = Math.hypot(pdx, pdy);
                     if (dist > 0.001) {
-                        facingX = dx / dist;
-                        facingY = dy / dist;
+                        facingX = pdx / dist;
+                        facingY = pdy / dist;
                     }
                 }
                 break;
@@ -339,11 +400,41 @@ public final class Guard {
                 x = nextX;
                 y = nextY;
             } else {
-                path.clear();
-                return;
+                java.awt.Rectangle testRect = new java.awt.Rectangle((int) Math.round(nextX), (int) Math.round(nextY), WIDTH, HEIGHT);
+                InteractiveDoor door = map.tryPushDoor(testRect, state == State.CHASE);
+                if (door != null) {
+                    door.open(state == State.CHASE);
+                    x = nextX;
+                    y = nextY;
+                } else {
+                    path.clear();
+                    return;
+                }
             }
         }
     }
+
+    private static double normalizeAngle(double angle) {
+        while (angle > Math.PI) angle -= 2 * Math.PI;
+        while (angle < -Math.PI) angle += 2 * Math.PI;
+        return angle;
+    }
+
+    public void targetWitnessedHideSpot(MuseumMap.HideSpot spot) {
+        this.targetedHideSpot = spot;
+        this.checkHideSpotTimer = 0;
+        this.state = State.CHASE;
+        this.goalX = spot.getBounds().getCenterX() - WIDTH / 2.0;
+        this.goalY = spot.getBounds().getCenterY() - HEIGHT / 2.0;
+        this.suspicion = 100.0;
+        this.detectionStage = DetectionStage.CHASE;
+        setSpeechBubble("I saw you jump in there!", new Color(255, 60, 60), 2.5);
+    }
+
+    public MuseumMap.HideSpot getTargetedHideSpot() { return targetedHideSpot; }
+    public double getCheckHideSpotTimer() { return checkHideSpotTimer; }
+    public void incrementCheckHideSpotTimer(double dt) { checkHideSpotTimer += dt; }
+    public void clearTargetedHideSpot() { this.targetedHideSpot = null; this.checkHideSpotTimer = 0; }
 
     private boolean atGoal(double targetX, double targetY) {
         return Point.distance(x, y, targetX, targetY) <= 14;

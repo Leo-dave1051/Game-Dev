@@ -29,6 +29,7 @@ public final class MuseumLevel {
     private final List<LaserBarrier.Data> laserPatterns;
     private final List<MovableObject.Data> movableObjects;
     private final List<SecretPassage.Data> secretPassages;
+    private final List<InteractiveDoor.Data> doors;
     private final Point playerStart;
     private final int missionSeconds;
 
@@ -68,6 +69,7 @@ public final class MuseumLevel {
         this.laserPatterns = createLaserPatterns(id, this.lasers);
         this.movableObjects = createMovableObjects(id);
         this.secretPassages = createSecretPassages(id);
+        this.doors = createDoors(id);
     }
 
     private MuseumLevel(int id, String name, String difficulty, String challenge,
@@ -337,6 +339,45 @@ public final class MuseumLevel {
         return Collections.emptyList();
     }
 
+    private static List<InteractiveDoor.Data> createDoors(int levelId) {
+        switch (levelId) {
+            case 0:
+                return Arrays.asList(
+                    new InteractiveDoor.Data(1, "Atrium Archway Door", 304, 460, 96, 20, true),
+                    new InteractiveDoor.Data(2, "Workshop Corridor Door", 700, 270, 20, 90, false),
+                    new InteractiveDoor.Data(3, "Storage Vault Door", 980, 350, 20, 110, false)
+                );
+            case 1:
+                return Arrays.asList(
+                    new InteractiveDoor.Data(10, "West Hall Door", 420, 330, 20, 110, false),
+                    new InteractiveDoor.Data(11, "East Hall Door", 1120, 330, 20, 110, false),
+                    new InteractiveDoor.Data(12, "Curator Office Door", 204, 420, 66, 20, true),
+                    new InteractiveDoor.Data(13, "Restoration Door", 1320, 420, 60, 20, true)
+                );
+            case 2:
+                return Arrays.asList(
+                    new InteractiveDoor.Data(20, "Royal Corridor Door", 380, 390, 20, 130, false),
+                    new InteractiveDoor.Data(21, "Throne Room Door", 740, 350, 20, 130, false),
+                    new InteractiveDoor.Data(22, "East Chamber Door", 1240, 390, 20, 130, false),
+                    new InteractiveDoor.Data(23, "Ante-chamber Door", 184, 460, 56, 20, true)
+                );
+            case 3:
+                return Arrays.asList(
+                    new InteractiveDoor.Data(30, "Dig Entry Door", 440, 410, 20, 130, false),
+                    new InteractiveDoor.Data(31, "Pillar Hall Gate", 880, 370, 20, 130, false),
+                    new InteractiveDoor.Data(32, "Tomb Passage Door", 1320, 410, 20, 130, false),
+                    new InteractiveDoor.Data(33, "Archives Door", 204, 480, 56, 20, true)
+                );
+            default:
+                return Arrays.asList(
+                    new InteractiveDoor.Data(40, "West Security Door", 480, 430, 20, 150, false),
+                    new InteractiveDoor.Data(41, "Grand Center Gate", 960, 410, 20, 130, false),
+                    new InteractiveDoor.Data(42, "East Modern Door", 1440, 430, 20, 150, false),
+                    new InteractiveDoor.Data(43, "Atelier Door", 224, 520, 56, 20, true)
+                );
+        }
+    }
+
     private static List<Rectangle> copyRectangles(List<Rectangle> input) {
         List<Rectangle> result = new ArrayList<>();
         for (Rectangle rectangle : input) result.add(new Rectangle(rectangle));
@@ -382,6 +423,7 @@ public final class MuseumLevel {
     public List<LaserBarrier.Data> getLaserPatterns() { return laserPatterns; }
     public List<MovableObject.Data> getMovableObjects() { return movableObjects; }
     public List<SecretPassage.Data> getSecretPassages() { return secretPassages; }
+    public List<InteractiveDoor.Data> getDoors() { return doors; }
     public int getPaintingCount() { return paintingPositions.size(); }
     public int getMapWidth() { return mapWidth; }
     public int getMapHeight() { return mapHeight; }
