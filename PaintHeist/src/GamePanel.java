@@ -115,6 +115,7 @@ public class GamePanel extends JPanel {
     private static final int PAUSE_BTN_SELECT_Y = 356;
     private static final int GAMEOVER_BTN_RETRY_Y = 370;
     private static final int GAMEOVER_BTN_SELECT_Y = 430;
+    private static final int LEVEL_SELECT_BACK_Y = 466;
     private static final Rectangle MENU_PLAY_BOUNDS = new Rectangle(397, 238, 166, 91);
     private static final Rectangle MENU_CUSTOMIZE_BOUNDS = new Rectangle(401, 340, 158, 57);
     private static final Rectangle MENU_SETTINGS_BOUNDS = new Rectangle(401, 403, 158, 57);
@@ -276,7 +277,7 @@ public class GamePanel extends JPanel {
             } else if (screen == Screen.LEVEL_SELECT) {
                 int level = levelAt(hoverX, hoverY);
                 clickable = (level >= 0 && levelManager.isUnlocked(level))
-                    || buttonBounds(390, 510).contains(hoverX, hoverY);
+                    || buttonBounds(390, LEVEL_SELECT_BACK_Y).contains(hoverX, hoverY);
             } else if (screen == Screen.SHOP) {
                 clickable = shopItemAt(hoverX, hoverY) >= 0 || buttonBounds(390, 508).contains(hoverX, hoverY);
             } else if (screen == Screen.CUSTOMIZE) {
@@ -747,11 +748,9 @@ public class GamePanel extends JPanel {
                 } else {
                     repaint();
                 }
-            } else if (buttonBounds(390, 510).contains(x, y)) {
+            } else if (buttonBounds(390, LEVEL_SELECT_BACK_Y).contains(x, y)) {
                 SoundEffects.play(SoundEffects.Cue.CLICK);
-                screen = Screen.MENU;
-                updateCursor();
-                repaint();
+                handleEscape();
             }
         } else if (screen == Screen.PAUSED) {
             if (buttonBounds(390, PAUSE_BTN_CONTINUE_Y).contains(x, y)) resumeGame();
@@ -2616,7 +2615,7 @@ public class GamePanel extends JPanel {
         }
 
         // Interactive BACK button
-        drawButton(g, "BACK", 390, 466, false);
+        drawButton(g, "BACK", 390, LEVEL_SELECT_BACK_Y, false);
         g.setFont(new Font("Monospaced", Font.PLAIN, 10));
         g.setColor(new Color(175, 168, 185));
         drawCentered(g, "[WASD / ARROWS] SELECT EXHIBITION   •   [ENTER] INFILTRATE   •   [ESC] RETURN", WIDTH / 2, 532);
