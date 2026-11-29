@@ -47,6 +47,11 @@ public final class GameWorld {
     private boolean exhausted = false;
     private double exhaustedTimer = 0.0;
     private double heartbeatTimer = 0.0;
+    private boolean cctvAlarmActive = false;
+    private double cctvSpottedX = -1;
+    private double cctvSpottedY = -1;
+    private String cctvAlarmCameraName;
+    private double cctvAlarmBuzzerCooldown;
     private boolean gameOver;
     private boolean won;
     private int detectionIncidents;
@@ -278,16 +283,42 @@ public final class GameWorld {
 
         boolean covered = hidingIn != null || isCoveredBySmoke();
         boolean cameraDetecting = false;
+        double currentSpottedX = -1;
+        double currentSpottedY = -1;
+        String detectingCamName = null;
+
         for (SecurityCamera camera : cameras) {
             camera.update(dt, map, getPlayerCenterX(), getPlayerCenterY(),
                 covered, map.areSecuritySystemsDisabled());
-            cameraDetecting |= camera.isDetecting();
+            if (camera.isDetecting()) {
+                cameraDetecting = true;
+                currentSpottedX = getPlayerCenterX();
+                currentSpottedY = getPlayerCenterY();
+                detectingCamName = camera.getName();
+            }
             if (camera.hasNewDetection()) {
                 detectionIncidents++;
-                suspicion = Math.min(100, suspicion + 10);
-                makeNoiseAt(camera.getX(), camera.getY(), 360, 1.0, "camera alarm");
+                suspicion = 100;
+                makeNoiseAt(camera.getX(), camera.getY(), 480, 1.5, "camera alarm");
                 SoundEffects.play(SoundEffects.Cue.ALERT);
-                showMessage("SECURITY CAMERA ALERT! Break line of sight or disable security.", 3.2);
+                showMessage("⚠ CCTV ALARM! INTRUDER POSITION REVEALED TO ALL GUARDS!", 3.2);
+            }
+        }
+
+        cctvAlarmActive = cameraDetecting;
+        if (cameraDetecting) {
+            cctvSpottedX = currentSpottedX;
+            cctvSpottedY = currentSpottedY;
+            cctvAlarmCameraName = detectingCamName;
+            suspicion = 100;
+            cctvAlarmBuzzerCooldown -= dt;
+            if (cctvAlarmBuzzerCooldown <= 0) {
+                SoundEffects.play(SoundEffects.Cue.ALERT);
+                cctvAlarmBuzzerCooldown = 1.2;
+            }
+            // Broadcast live coordinates to all guards!
+            for (Guard guard : guards) {
+                guard.alertFromCamera(currentSpottedX, currentSpottedY, detectingCamName);
             }
         }
 
@@ -322,7 +353,8 @@ public final class GameWorld {
 
             guard.update(dt, map, playerX, playerY, covered, sprinting, sneaking,
                 noise != null, noise == null ? 0 : noise.getX(),
-                noise == null ? 0 : noise.getY(), noise == null ? 0 : noise.getRadius());
+                noise == null ? 0 : noise.getY(), noise == null ? 0 : noise.getRadius(),
+                cctvAlarmActive, cctvSpottedX, cctvSpottedY);
 
             if ((previousState != Guard.State.CHASE && guard.getState() == Guard.State.CHASE)
                 || (previousStage != Guard.DetectionStage.CHASE && guard.getDetectionStage() == Guard.DetectionStage.CHASE)) {
@@ -665,6 +697,10 @@ public final class GameWorld {
     public MuseumMap getMap() { return map; }
     public List<Guard> getGuards() { return guards; }
     public List<SecurityCamera> getCameras() { return cameras; }
+    public boolean isCctvAlarmActive() { return cctvAlarmActive; }
+    public double getCctvSpottedX() { return cctvSpottedX; }
+    public double getCctvSpottedY() { return cctvSpottedY; }
+    public String getCctvAlarmCameraName() { return cctvAlarmCameraName; }
     public double getPlayerX() { return playerX; }
     public double getPlayerY() { return playerY; }
     public double getPlayerCenterX() { return playerX + PLAYER_WIDTH / 2.0; }

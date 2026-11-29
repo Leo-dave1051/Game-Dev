@@ -63,6 +63,12 @@ public final class Guard {
     private double checkHideSpotTimer;
     private double inspectLookAroundTimer;
     private double inspectBaseAngle;
+    private double waypointWaitTimer;
+    private double sentrySweepTimer;
+    private double sentryTurnTimer;
+    private double baseFacingAngle;
+    private boolean isStationarySentry;
+    private int sentryTurnPhase;
 
     public Guard(String name, double x, double y, int speed, Point... route) {
         this(name, GuardType.REGULAR, x, y, speed, route);
@@ -76,15 +82,53 @@ public final class Guard {
         this.patrolSpeed = speed;
         this.patrolRoute = new ArrayList<>();
         for (Point point : route) patrolRoute.add(new Point(point));
+        this.isStationarySentry = patrolRoute.size() <= 1;
         if (!patrolRoute.isEmpty()) {
             goalX = patrolRoute.get(0).x;
             goalY = patrolRoute.get(0).y;
+            double dx = goalX - x;
+            double dy = goalY - y;
+            if (Math.hypot(dx, dy) > 0.1) {
+                baseFacingAngle = Math.atan2(dy, dx);
+                facingX = Math.cos(baseFacingAngle);
+                facingY = Math.sin(baseFacingAngle);
+            }
         }
+    }
+
+    public void setFacingDirection(double angleRadians) {
+        this.baseFacingAngle = angleRadians;
+        this.facingX = Math.cos(angleRadians);
+        this.facingY = Math.sin(angleRadians);
+    }
+
+    public void alertFromCamera(double intruderX, double intruderY, String cameraName) {
+        lastSeenPlayerX = intruderX;
+        lastSeenPlayerY = intruderY;
+        lostSightTimer = 0;
+        goalX = intruderX;
+        goalY = intruderY;
+        suspicion = 100.0;
+        detectionStage = DetectionStage.CHASE;
+        state = State.CHASE;
+        stateTimer = 0;
+        searchTimer = 0;
+        path.clear();
+        String msg = (cameraName != null && !cameraName.isEmpty())
+            ? "CCTV ALERT: INTRUDER SPOTTED!"
+            : "CCTV ALARM! INTERCEPTING!";
+        setSpeechBubble(msg, new Color(255, 50, 50), 2.5);
     }
 
     public void update(double dt, MuseumMap map, double playerX, double playerY, boolean hidden,
                        boolean sprinting, boolean sneaking, boolean hasNoise, double noiseX, double noiseY,
                        double noiseRadius) {
+        update(dt, map, playerX, playerY, hidden, sprinting, sneaking, hasNoise, noiseX, noiseY, noiseRadius, false, 0, 0);
+    }
+
+    public void update(double dt, MuseumMap map, double playerX, double playerY, boolean hidden,
+                       boolean sprinting, boolean sneaking, boolean hasNoise, double noiseX, double noiseY,
+                       double noiseRadius, boolean cctvAlert, double cctvX, double cctvY) {
         double previousX = x;
         double previousY = y;
         double playerCenterX = playerX + 10;
@@ -180,19 +224,34 @@ public final class Guard {
                 detectionStage = DetectionStage.UNAWARE;
             }
         } else {
-            // Player is not directly visible
-            if (state == State.CHASE) {
+            // Player is not directly visible to this guard's eyes
+            if (cctvAlert) {
+                // CCTV camera is actively tracking the intruder and broadcasting live coordinates!
+                lastSeenPlayerX = cctvX;
+                lastSeenPlayerY = cctvY;
+                lostSightTimer = 0;
+                goalX = cctvX;
+                goalY = cctvY;
+                suspicion = 100.0;
+                detectionStage = DetectionStage.CHASE;
+                if (state != State.CHASE) {
+                    state = State.CHASE;
+                    stateTimer = 0;
+                    searchTimer = 0;
+                    setSpeechBubble("CCTV ALERT! HEADING TO INTRUDER!", new Color(255, 50, 50), 2.5);
+                }
+            } else if (state == State.CHASE) {
                 lostSightTimer += dt;
                 goalX = lastSeenPlayerX;
                 goalY = lastSeenPlayerY;
-                if (lostSightTimer >= 2.0 || hasReachedGoal(lastSeenPlayerX, lastSeenPlayerY)) {
+                if (lostSightTimer >= 2.5 || hasReachedGoal(lastSeenPlayerX, lastSeenPlayerY)) {
                     state = State.SEARCH;
                     searchAnchorX = lastSeenPlayerX;
                     searchAnchorY = lastSeenPlayerY;
                     searchTimer = 0;
                     searchOffset = 0;
                     stateTimer = 0;
-                    setSpeechBubble("Where did they go?!", new Color(245, 175, 50), 2.0);
+                    setSpeechBubble("Lost sight! Check corners!", new Color(245, 175, 50), 2.0);
                 }
                 suspicion = Math.max(0.0, suspicion - dt * 14.0);
             } else if (state == State.INSPECT) {
@@ -296,17 +355,34 @@ public final class Guard {
                 searchTimer += dt;
                 if (searchTimer < 2.5) {
                     moveTo(dt, map, goalX, goalY, patrolSpeed + 10);
-                } else if (searchTimer < 5.5) {
+                } else if (searchTimer < 5.8) {
                     if (searchTimer - searchOffset > 1.0) {
                         searchOffset = searchTimer;
-                        double angle = searchTimer * 2.25;
-                        setGoal(searchAnchorX + Math.cos(angle) * 55, searchAnchorY + Math.sin(angle) * 42);
+                        // Search for a nearby hiding spot or sweep sector
+                        MuseumMap.HideSpot nearbySpot = null;
+                        for (MuseumMap.HideSpot spot : map.getHideSpots()) {
+                            double sDist = Point.distance(centerX(), centerY(),
+                                spot.getBounds().getCenterX(), spot.getBounds().getCenterY());
+                            if (sDist <= 85.0) {
+                                nearbySpot = spot;
+                                break;
+                            }
+                        }
+                        if (nearbySpot != null && targetedHideSpot == null) {
+                            targetedHideSpot = nearbySpot;
+                            setGoal(nearbySpot.getBounds().getCenterX(), nearbySpot.getBounds().getCenterY());
+                            setSpeechBubble("Checking locker...", new Color(255, 185, 70), 1.6);
+                        } else {
+                            double angle = searchTimer * 2.25;
+                            setGoal(searchAnchorX + Math.cos(angle) * 55, searchAnchorY + Math.sin(angle) * 42);
+                        }
                     }
                     moveTo(dt, map, goalX, goalY, patrolSpeed);
                 } else {
                     state = State.RETURN;
                     stateTimer = 0;
-                    setSpeechBubble("Lost them. Back to patrol.", new Color(180, 210, 180), 2.0);
+                    targetedHideSpot = null;
+                    setSpeechBubble("Area clear. Back to patrol.", new Color(180, 210, 180), 2.0);
                 }
                 break;
             case RETURN:
@@ -342,12 +418,56 @@ public final class Guard {
     }
 
     private void updatePatrol(double dt, MuseumMap map) {
-        if (patrolRoute.isEmpty()) return;
+        if (isStationarySentry || patrolRoute.isEmpty()) {
+            // Sentry scanning & looking AI: smoothly sweeps vision cone across sector
+            moving = false;
+            sentrySweepTimer += dt;
+            sentryTurnTimer += dt;
+
+            double sweep = Math.sin(sentrySweepTimer * 1.1) * Math.toRadians(55.0);
+            double currentAngle = baseFacingAngle + sweep;
+            facingX = Math.cos(currentAngle);
+            facingY = Math.sin(currentAngle);
+
+            if (sentryTurnTimer >= 9.0) {
+                sentryTurnTimer = 0;
+                sentryTurnPhase = (sentryTurnPhase + 1) % 4;
+                if (Math.random() < 0.35 && speechBubbleTimer <= 0) {
+                    String[] sentryLines = {"Sector secure.", "Scanning gallery.", "All clear on post.", "Watching corridor."};
+                    setSpeechBubble(sentryLines[(int)(Math.random() * sentryLines.length)], new Color(175, 205, 185), 1.8);
+                }
+            }
+            return;
+        }
+
+        // Guard is on a patrol route
+        if (waypointWaitTimer > 0) {
+            waypointWaitTimer -= dt;
+            moving = false;
+            // Guard glances left and right while paused at the waypoint
+            double glance = Math.sin((2.0 - waypointWaitTimer) * 3.5) * 0.7;
+            double curAngle = baseFacingAngle + glance;
+            facingX = Math.cos(curAngle);
+            facingY = Math.sin(curAngle);
+            if (waypointWaitTimer <= 0) {
+                patrolIndex = (patrolIndex + 1) % patrolRoute.size();
+                Point nextWp = patrolRoute.get(patrolIndex);
+                setGoal(nextWp.x, nextWp.y);
+                double ndx = nextWp.x - x;
+                double ndy = nextWp.y - y;
+                if (Math.hypot(ndx, ndy) > 0.1) {
+                    baseFacingAngle = Math.atan2(ndy, ndx);
+                }
+            }
+            return;
+        }
+
         Point waypoint = patrolRoute.get(patrolIndex);
         moveTo(dt, map, waypoint.x, waypoint.y, patrolSpeed);
         if (hasReachedGoal(waypoint.x, waypoint.y)) {
-            patrolIndex = (patrolIndex + 1) % patrolRoute.size();
-            setGoal(patrolRoute.get(patrolIndex).x, patrolRoute.get(patrolIndex).y);
+            // Reached waypoint: pause and scan for 1.8 - 2.4 seconds!
+            waypointWaitTimer = 1.8 + Math.random() * 0.6;
+            baseFacingAngle = getFacingAngle();
         }
     }
 

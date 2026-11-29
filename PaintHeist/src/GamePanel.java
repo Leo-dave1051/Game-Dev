@@ -1053,6 +1053,12 @@ public class GamePanel extends JPanel {
                 : camera.isTracking() ? new Color(255, 201, 88)
                 : disabled ? new Color(108, 204, 129) : new Color(120, 209, 229));
             g.fillOval(x - 3, y - 3, 6, 6);
+            if (camera.isDetecting()) {
+                boolean flash = ((animationFrame / 5) % 2) == 0;
+                g.setFont(new Font("Monospaced", Font.BOLD, 9));
+                g.setColor(flash ? new Color(255, 60, 60) : new Color(255, 200, 70));
+                g.drawString("⚠ CCTV ALARM!", x - 35, y - 9);
+            }
             if (camera.isTracking()) {
                 g.setColor(new Color(32, 34, 39));
                 g.fillRect(x - 13, y + 8, 26, 4);
@@ -1712,6 +1718,29 @@ public class GamePanel extends JPanel {
             drawPlayerAccessory(g, x, y, drawW, drawH, levelManager.getSelectedAccessory(), playerDirectionRow);
         }
 
+        // CCTV target lock-on warning reticle when spotted
+        if (game.isCctvAlarmActive()) {
+            boolean flash = ((animationFrame / 5) % 2) == 0;
+            g.setColor(flash ? new Color(255, 45, 45, 230) : new Color(220, 30, 30, 150));
+            int rx = (int) Math.round(game.getPlayerCenterX() - 16);
+            int ry = y - 4;
+            int rw = 32;
+            int rh = drawH + 8;
+            int bLen = 6;
+            g.drawLine(rx, ry, rx + bLen, ry);
+            g.drawLine(rx, ry, rx, ry + bLen);
+            g.drawLine(rx + rw, ry, rx + rw - bLen, ry);
+            g.drawLine(rx + rw, ry, rx + rw, ry + bLen);
+            g.drawLine(rx, ry + rh, rx + bLen, ry + rh);
+            g.drawLine(rx, ry + rh, rx, ry + rh - bLen);
+            g.drawLine(rx + rw, ry + rh, rx + rw - bLen, ry + rh);
+            g.drawLine(rx + rw, ry + rh, rx + rw, ry + rh - bLen);
+
+            g.setFont(new Font("Monospaced", Font.BOLD, 8));
+            g.setColor(flash ? new Color(255, 75, 75) : new Color(255, 210, 210));
+            drawCentered(g, "⚠ CCTV REVEALED", (int) game.getPlayerCenterX(), ry - 4);
+        }
+
         // Stamina gauge beneath player when sprinting, recovering, or exhausted
         if (game.getStamina() < game.getMaxStamina() || game.isExhausted()) {
             int barW = 28;
@@ -2051,8 +2080,10 @@ public class GamePanel extends JPanel {
 
         // --- Right side: Suspicion Meter ---
         int suspAreaX = capX + 78;
-        String alert = game.getAlertStatus();
-        Color alertColor = alert.equals("CALM") ? new Color(70, 220, 130)
+        String alert = game.isCctvAlarmActive() ? "CCTV ALARM!" : game.getAlertStatus();
+        Color alertColor = game.isCctvAlarmActive()
+            ? (((animationFrame / 5) % 2 == 0) ? new Color(255, 45, 45) : new Color(255, 160, 40))
+            : alert.equals("CALM") ? new Color(70, 220, 130)
             : alert.equals("CHASE") ? new Color(255, 75, 75) : new Color(255, 185, 45);
 
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
@@ -2347,7 +2378,15 @@ public class GamePanel extends JPanel {
                 // Draw Player Blip
                 int plX = offX + (int) (game.getPlayerCenterX() * sx);
                 int plY = offY + (int) (game.getPlayerCenterY() * sy);
-                g.setColor(Color.WHITE);
+                if (game.isCctvAlarmActive()) {
+                    int pingR = (int) ((animationFrame * 0.4) % 12) + 3;
+                    g.setColor(new Color(255, 45, 45, 190));
+                    g.drawOval(plX - pingR, plY - pingR, pingR * 2, pingR * 2);
+                    g.setColor(new Color(255, 60, 60));
+                    g.drawLine(plX - 5, plY, plX + 5, plY);
+                    g.drawLine(plX, plY - 5, plX, plY + 5);
+                }
+                g.setColor(game.isCctvAlarmActive() ? new Color(255, 65, 65) : Color.WHITE);
                 g.fillOval(plX - 2, plY - 2, 5, 5);
 
                 // Sonar Radar sweep circle

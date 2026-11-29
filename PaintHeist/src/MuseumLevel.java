@@ -108,13 +108,15 @@ public final class MuseumLevel {
             rects(r(120, 280, 90, 40), r(360, 280, 100, 40), r(820, 220, 90, 40)),
             rects(r(80, 560, 60, 24), r(480, 560, 60, 24), r(820, 560, 60, 24)),
             rects(r(350, 490, 26, 36)),
-            rects(), rects(),
+            rects(r(980, 240, 8, 110)), rects(r(692, 140, 24, 28)),
             points(p(42, 700), p(1280, 700)),
             points(p(340, 110)),
             strings("Mona Lisa"),
             routes(
-                route("Gallery Guard", 188, 180, 72, p(188, 180), p(520, 180), p(520, 380), p(188, 380)),
-                route("Workshop Guard", 840, 480, 70, p(840, 480), p(1220, 480), p(1220, 640), p(840, 640))
+                route("Atrium Guard", 188, 180, 70, p(188, 180), p(520, 180), p(520, 380), p(188, 380)),
+                route("Renaissance Sentry", Guard.GuardType.REGULAR, 780, 150, 60, p(780, 150)),
+                route("Workshop Guard", 840, 480, 70, p(840, 480), p(1220, 480), p(1220, 640), p(840, 640)),
+                route("Foyer Watch", 440, 600, 68, p(440, 600), p(660, 600), p(660, 720), p(440, 720))
             ),
             hides(hide("Gallery wardrobe", 220, 380, 46, 52), hide("Workshop cabinet", 880, 380, 46, 52), hide("Storage locker", 1180, 620, 46, 52)),
             lootItems(
@@ -138,14 +140,16 @@ public final class MuseumLevel {
                 r(160, 600, 100, 40), r(620, 640, 120, 40), r(820, 640, 120, 40), r(1260, 600, 100, 40)),
             rects(r(80, 340, 60, 24), r(1380, 340, 60, 24), r(740, 760, 80, 24)),
             rects(r(760, 460, 36, 48), r(540, 520, 28, 36), r(980, 520, 28, 36)),
-            rects(), rects(),
+            rects(r(420, 240, 8, 90), r(1120, 240, 8, 90)), rects(r(412, 140, 24, 28), r(1112, 140, 24, 28)),
             points(p(42, 780), p(1480, 780)),
             points(p(740, 110), p(220, 110), p(1320, 110)),
             strings("The Starry Night", "Marble Garden", "Portrait in Blue"),
             routes(
-                route("West Wing Guard", Guard.GuardType.REGULAR, 160, 260, 75, p(160, 260), p(340, 260), p(340, 680), p(160, 680)),
+                route("West Wing Guard", Guard.GuardType.REGULAR, 160, 260, 72, p(160, 260), p(340, 260), p(340, 680), p(160, 680)),
                 route("East Wing Guard", Guard.GuardType.REGULAR, 1220, 260, 72, p(1220, 260), p(1440, 260), p(1440, 680), p(1220, 680)),
-                route("Grand Hall Supervisor", Guard.GuardType.SUPERVISOR, 560, 360, 74, p(560, 360), p(980, 360), p(980, 740), p(560, 740))
+                route("Grand Hall Supervisor", Guard.GuardType.SUPERVISOR, 560, 360, 74, p(560, 360), p(980, 360), p(980, 740), p(560, 740)),
+                route("Grand Hall Sentry", Guard.GuardType.REGULAR, 780, 200, 60, p(780, 200)),
+                route("Vault Corridor Guard", Guard.GuardType.REGULAR, 1240, 580, 68, p(1240, 580), p(1460, 580))
             ),
             hides(hide("West wardrobe", 220, 340, 46, 52), hide("Restoration cabinet", 1280, 340, 46, 52),
                 hide("East locker", 1420, 560, 44, 50)),
