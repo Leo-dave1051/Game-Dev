@@ -423,7 +423,6 @@ public final class GameWorld {
                 footstepTimer = 0.48;
                 if (!hasSilentShoes) {
                     SoundEffects.play(SoundEffects.Cue.FOOTSTEP);
-                    makeNoise(48.0, 0.25);
                 }
             } else {
                 footstepTimer = 0.62;
@@ -479,7 +478,7 @@ public final class GameWorld {
     }
 
     private void makeNoise(double radius, double strength) {
-        makeNoiseAt(getPlayerCenterX(), getPlayerCenterY(), radius, strength, "player");
+        makeNoiseAt(getPlayerCenterX(), getPlayerCenterY(), radius, strength, sprinting ? "sprint" : "noise");
     }
 
     private void makeNoiseAt(double x, double y, double radius, double strength, String source) {
