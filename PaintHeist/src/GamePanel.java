@@ -24,6 +24,8 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
+import java.awt.geom.Point2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.RadialGradientPaint;
 import java.io.File;
 import java.io.IOException;
@@ -798,7 +800,7 @@ public class GamePanel extends JPanel {
     private static java.awt.Rectangle levelCardBounds(int index) {
         int column = index % 2;
         int row = index / 2;
-        return new java.awt.Rectangle(115 + column * 375, 145 + row * 112, 350, 96);
+        return new java.awt.Rectangle(80 + column * 408, 102 + row * 118, 392, 104);
     }
 
     private void moveLevelSelection(int amount) {
@@ -2453,47 +2455,381 @@ public class GamePanel extends JPanel {
 
     private void drawLevelSelect(Graphics2D g) {
         drawBackdrop(g);
-        g.setFont(new Font("Monospaced", Font.BOLD, 28));
-        g.setColor(new Color(255, 219, 142));
-        drawCentered(g, "SELECT YOUR MUSEUM", WIDTH / 2, 96);
+
+        // Header Title
+        g.setFont(new Font("Monospaced", Font.BOLD, 22));
+        g.setColor(new Color(255, 222, 140));
+        drawCentered(g, "EXHIBITION HEIST DOSSIER", WIDTH / 2, 46);
+
         g.setFont(new Font("Monospaced", Font.PLAIN, 11));
-        g.setColor(new Color(190, 183, 197));
-        drawCentered(g, "Complete each heist to unlock the next exhibition.   CREDITS: "
-            + levelManager.getTotalRewards(), WIDTH / 2, 120);
-        for (int i = 0; i < MuseumLevel.all().size(); i++) {
-            MuseumLevel level = MuseumLevel.get(i);
-            java.awt.Rectangle card = levelCardBounds(i);
-            boolean unlocked = levelManager.isUnlocked(i);
-            boolean selected = i == selectedLevel;
-            g.setColor(selected ? new Color(65, 53, 49) : new Color(35, 34, 41));
-            g.fillRect(card.x, card.y, card.width, card.height);
-            g.setColor(selected ? GOLD : unlocked ? new Color(127, 105, 78) : new Color(64, 59, 66));
-            g.drawRect(card.x, card.y, card.width, card.height);
-            g.setFont(new Font("Monospaced", Font.BOLD, 14));
-            g.setColor(unlocked ? new Color(255, 226, 167) : new Color(134, 129, 141));
-            g.drawString((i + 1) + ". " + level.getName(), card.x + 14, card.y + 23);
-            g.setFont(new Font("Monospaced", Font.BOLD, 10));
-            g.setColor(unlocked ? new Color(236, 196, 124) : new Color(121, 116, 128));
-            g.drawString(unlocked ? level.getDifficulty() : "LOCKED", card.x + 15, card.y + 43);
-            g.setFont(new Font("Monospaced", Font.PLAIN, 10));
-            g.setColor(new Color(205, 198, 208));
-            g.drawString(level.getPaintingCount() + " TARGETS   " + level.getGuards().size() + " GUARDS",
-                card.x + 120, card.y + 43);
-            g.setColor(new Color(158, 152, 165));
-            String challenge = level.getChallenge();
-            if (challenge.length() > 49) challenge = challenge.substring(0, 46) + "...";
-            g.drawString(challenge, card.x + 15, card.y + 68);
-            int bestScore = levelManager.getBestScore(i);
-            int bestTime = levelManager.getBestTime(i);
-            String best = bestScore == 0 ? "BEST --"
-                : "BEST " + bestScore + "   " + bestTime / 60 + ":" + String.format("%02d", bestTime % 60);
-            g.setColor(new Color(227, 211, 170));
-            g.drawString(best, card.x + 15, card.y + 86);
+        g.setColor(new Color(195, 185, 205));
+        drawCentered(g, "Select target exhibition wing. Bypass guards, secure loot & forge masterworks.", WIDTH / 2, 68);
+
+        // Heist Credits Badge Pill (Top-Right)
+        int credW = 190, credH = 22;
+        int credX = WIDTH - credW - 48, credY = 34;
+        g.setColor(new Color(24, 22, 32, 230));
+        g.fillRoundRect(credX, credY, credW, credH, 8, 8);
+        g.setColor(new Color(180, 140, 70));
+        g.drawRoundRect(credX, credY, credW, credH, 8, 8);
+        g.setColor(new Color(255, 215, 0));
+        g.fillOval(credX + 8, credY + 3, 16, 16);
+        g.setColor(new Color(40, 30, 10));
+        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+        g.drawString("¢", credX + 13, credY + 15);
+        g.setFont(new Font("Monospaced", Font.BOLD, 11));
+        g.setColor(new Color(255, 235, 175));
+        g.drawString("CREDITS: " + levelManager.getTotalRewards() + " CR", credX + 30, credY + 16);
+
+        // Level Cards (5 levels + 1 classified contract slot)
+        for (int i = 0; i < 6; i++) {
+            Rectangle card = levelCardBounds(i);
+            boolean hovered = hoverX >= 0 && hoverY >= 0 && card.contains(hoverX, hoverY);
+            boolean selected = (i == selectedLevel);
+
+            if (i < MuseumLevel.all().size()) {
+                MuseumLevel level = MuseumLevel.get(i);
+                boolean unlocked = levelManager.isUnlocked(i);
+                int bestScore = levelManager.getBestScore(i);
+                int bestTime = levelManager.getBestTime(i);
+                boolean completed = bestScore > 0;
+
+                // Card background & borders
+                g.setColor(selected ? new Color(58, 46, 38) : hovered ? new Color(38, 34, 46) : new Color(24, 22, 30));
+                g.fillRoundRect(card.x, card.y, card.width, card.height, 8, 8);
+                g.setColor(selected ? GOLD : hovered ? new Color(220, 180, 95) : unlocked ? (completed ? new Color(110, 160, 120) : new Color(90, 75, 65)) : new Color(50, 46, 55));
+                g.drawRoundRect(card.x, card.y, card.width, card.height, 8, 8);
+
+                // Selected corner accents
+                if (selected) {
+                    drawCornerFiligree(g, card.x + 8, card.y + 8, false, false);
+                    drawCornerFiligree(g, card.x + card.width - 8, card.y + 8, true, false);
+                    drawCornerFiligree(g, card.x + 8, card.y + card.height - 8, false, true);
+                    drawCornerFiligree(g, card.x + card.width - 8, card.y + card.height - 8, true, true);
+                }
+
+                // Left: Illustrated Museum Blueprint Thumbnail
+                drawMuseumThumbnail(g, i, card.x + 8, card.y + 8, 90, card.height - 16, unlocked);
+
+                // Right: Dossier Details
+                int tx = card.x + 108;
+                int ty = card.y;
+
+                // Title
+                g.setFont(new Font("Monospaced", Font.BOLD, 13));
+                g.setColor(unlocked ? (selected ? new Color(255, 235, 175) : new Color(255, 222, 150)) : new Color(125, 120, 132));
+                g.drawString((i + 1) + ". " + level.getName().toUpperCase(), tx, ty + 20);
+
+                // Security Tier Chip & Targets
+                if (unlocked) {
+                    drawSecurityChip(g, i, level.getDifficulty(), tx, ty + 26);
+
+                    g.setFont(new Font("Monospaced", Font.BOLD, 9));
+                    g.setColor(new Color(210, 205, 225));
+                    int badgeX = tx + 124;
+                    g.drawString("🖼 " + level.getPaintingCount() + "P  •  💰 " + level.getLoot().size() + "L  •  👮 " + level.getGuards().size() + "G", badgeX, ty + 38);
+                } else {
+                    g.setFont(new Font("Monospaced", Font.BOLD, 9));
+                    g.setColor(new Color(220, 110, 110));
+                    g.drawString("[🔒 SECURITY LOCKDOWN]", tx, ty + 38);
+                }
+
+                // Challenge / Intel snippet
+                g.setFont(new Font("Monospaced", Font.PLAIN, 9));
+                g.setColor(unlocked ? new Color(175, 170, 185) : new Color(110, 105, 115));
+                String challenge = level.getChallenge();
+                if (challenge.length() > 38) challenge = challenge.substring(0, 35) + "...";
+                g.drawString(challenge, tx, ty + 56);
+
+                // Status / Performance record
+                if (completed) {
+                    // Star rating
+                    int stars = bestScore >= 4500 ? 3 : bestScore >= 2500 ? 2 : 1;
+                    g.setColor(new Color(255, 215, 0));
+                    g.setFont(new Font("Monospaced", Font.BOLD, 11));
+                    String starStr = stars == 3 ? "★★★" : stars == 2 ? "★★☆" : "★☆☆";
+                    g.drawString(starStr, tx, ty + 74);
+
+                    // Rank Pill Badge
+                    String rank = bestScore >= 4500 ? "RANK S" : bestScore >= 3000 ? "RANK A" : "RANK B";
+                    Color rCol = bestScore >= 4500 ? new Color(255, 215, 70) : new Color(100, 230, 150);
+                    int rw = 48, rh = 14;
+                    int rx = tx + 32, ry = ty + 63;
+                    g.setColor(new Color(15, 28, 20));
+                    g.fillRoundRect(rx, ry, rw, rh, 4, 4);
+                    g.setColor(rCol);
+                    g.drawRoundRect(rx, ry, rw, rh, 4, 4);
+                    g.setFont(new Font("Monospaced", Font.BOLD, 8));
+                    drawCentered(g, rank, rx + rw / 2, ry + 10);
+
+                    // Record stats
+                    g.setFont(new Font("Monospaced", Font.PLAIN, 9));
+                    g.setColor(new Color(230, 215, 175));
+                    g.drawString("⏱ " + bestTime / 60 + ":" + String.format("%02d", bestTime % 60) + " (" + bestScore + " PTS)", rx + rw + 8, ty + 74);
+                } else if (unlocked) {
+                    g.setFont(new Font("Monospaced", Font.BOLD, 9));
+                    g.setColor(selected ? new Color(255, 215, 90) : new Color(120, 225, 160));
+                    g.drawString("⚡ INFILTRATION READY • [ENTER]", tx, ty + 74);
+                } else {
+                    g.setFont(new Font("Monospaced", Font.BOLD, 9));
+                    g.setColor(new Color(140, 135, 145));
+                    g.drawString("🔒 CLEAR WING " + i + " TO INFILTRATE", tx, ty + 74);
+                }
+            } else {
+                // Card 5: Classified Contract / Special Ops Slot
+                g.setColor(new Color(20, 18, 26));
+                g.fillRoundRect(card.x, card.y, card.width, card.height, 8, 8);
+                g.setColor(new Color(75, 45, 50));
+                g.drawRoundRect(card.x, card.y, card.width, card.height, 8, 8);
+
+                // Left classified icon
+                int tx = card.x + 8, ty = card.y + 8, tw = 90, th = card.height - 16;
+                g.setColor(new Color(14, 12, 18));
+                g.fillRoundRect(tx, ty, tw, th, 6, 6);
+                g.setColor(new Color(120, 45, 55));
+                g.drawRoundRect(tx, ty, tw, th, 6, 6);
+                g.setFont(new Font("Monospaced", Font.BOLD, 22));
+                g.setColor(new Color(210, 60, 75));
+                drawCentered(g, "☣", tx + tw / 2, ty + th / 2 - 4);
+                g.setFont(new Font("Monospaced", Font.BOLD, 8));
+                g.setColor(new Color(220, 80, 95));
+                drawCentered(g, "RESTRICTED", tx + tw / 2, ty + th - 10);
+
+                // Right text
+                int rx = card.x + 108;
+                g.setFont(new Font("Monospaced", Font.BOLD, 12));
+                g.setColor(new Color(240, 130, 130));
+                g.drawString("6. CLASSIFIED // PHANTOM PROTOCOL", rx, card.y + 20);
+
+                g.setFont(new Font("Monospaced", Font.BOLD, 9));
+                g.setColor(new Color(200, 75, 85));
+                g.drawString("[★ SPECIAL OPS LOCKED]", rx, card.y + 38);
+
+                g.setFont(new Font("Monospaced", Font.PLAIN, 9));
+                g.setColor(new Color(155, 140, 150));
+                g.drawString("Master all 5 museum wings to unlock", rx, card.y + 56);
+                g.drawString("midnight phantom contract trials.", rx, card.y + 70);
+
+                g.setColor(new Color(175, 100, 110));
+                g.drawString("🔒 REQUIRES 5/5 WINGS CLEARED", rx, card.y + 86);
+            }
         }
-        drawButton(g, "BACK", 390, 510, false);
+
+        // Interactive BACK button
+        drawButton(g, "BACK", 390, 466, false);
         g.setFont(new Font("Monospaced", Font.PLAIN, 10));
-        g.setColor(new Color(165, 158, 172));
-        drawCentered(g, "ARROWS / WASD SELECT   ENTER TO PLAY   ESC TO BACK", WIDTH / 2, 575);
+        g.setColor(new Color(175, 168, 185));
+        drawCentered(g, "[WASD / ARROWS] SELECT EXHIBITION   •   [ENTER] INFILTRATE   •   [ESC] RETURN", WIDTH / 2, 532);
+    }
+
+    private void drawSecurityChip(Graphics2D g, int levelIndex, String diff, int x, int y) {
+        Color c;
+        String label;
+        switch (levelIndex) {
+            case 0: c = new Color(75, 220, 135); label = "★ CASUAL PATROL"; break;
+            case 1: c = new Color(75, 205, 240); label = "★★ SURVEILLANCE"; break;
+            case 2: c = new Color(245, 180, 65); label = "★★★ LASER MATRIX"; break;
+            case 3: c = new Color(245, 135, 55); label = "★★★★ ANCIENT VAULT"; break;
+            default: c = new Color(245, 75, 75); label = "★★★★★ APEX DEFENSE"; break;
+        }
+        int w = 114, h = 14;
+        g.setColor(new Color(18, 22, 28));
+        g.fillRoundRect(x, y, w, h, 4, 4);
+        g.setColor(c);
+        g.drawRoundRect(x, y, w, h, 4, 4);
+        g.setFont(new Font("Monospaced", Font.BOLD, 8));
+        drawCentered(g, label, x + w / 2, y + 10);
+    }
+
+    private void drawMuseumThumbnail(Graphics2D g, int levelIndex, int tx, int ty, int tw, int th, boolean unlocked) {
+        java.awt.Shape oldClip = g.getClip();
+        g.clip(new RoundRectangle2D.Float(tx, ty, tw, th, 6, 6));
+
+        if (levelIndex == 0) {
+            // The Classic Gallery: Warm mahogany wall, marble columns, Mona Lisa frame, velvet rope
+            g.setPaint(new GradientPaint(tx, ty, new Color(55, 34, 25), tx, ty + th, new Color(28, 16, 12)));
+            g.fillRect(tx, ty, tw, th);
+            // Terracotta floor
+            g.setColor(new Color(75, 45, 30));
+            g.fillRect(tx, ty + th - 22, tw, 22);
+            g.setColor(new Color(50, 30, 20));
+            for (int x = tx + 10; x < tx + tw; x += 15) g.drawLine(x, ty + th - 22, x, ty + th);
+            // Two White Marble Columns
+            g.setColor(new Color(225, 220, 210));
+            g.fillRect(tx + 4, ty + 10, 10, th - 32);
+            g.fillRect(tx + tw - 14, ty + 10, 10, th - 32);
+            g.setColor(new Color(180, 175, 165));
+            g.drawRect(tx + 4, ty + 10, 10, th - 32);
+            g.drawRect(tx + tw - 14, ty + 10, 10, th - 32);
+            // Centerpiece: Gold Framed Mona Lisa Canvas
+            int fx = tx + 28, fy = ty + 12, fw = 34, fh = 42;
+            g.setColor(new Color(215, 175, 75));
+            g.fillRect(fx, fy, fw, fh);
+            g.setColor(new Color(140, 100, 35));
+            g.drawRect(fx, fy, fw, fh);
+            // Painting canvas
+            g.setColor(new Color(36, 42, 34));
+            g.fillRect(fx + 3, fy + 3, fw - 6, fh - 6);
+            // Renaissance portrait head & veil
+            g.setColor(new Color(210, 175, 140));
+            g.fillOval(fx + 12, fy + 8, 10, 12);
+            g.setColor(new Color(20, 18, 16));
+            g.fillOval(fx + 10, fy + 6, 14, 10);
+            g.fillRect(fx + 9, fy + 18, 16, 14);
+            // Velvet Rope
+            g.setColor(new Color(190, 30, 45));
+            g.setStroke(new BasicStroke(1.5f));
+            g.drawArc(tx + 6, ty + th - 26, tw - 12, 16, 190, 160);
+            g.setStroke(new BasicStroke(1.0f));
+        } else if (levelIndex == 1) {
+            // The Grand Museum: Midnight Prussian blue, checkered marble, Starry Night, security camera
+            g.setPaint(new GradientPaint(tx, ty, new Color(18, 28, 48), tx, ty + th, new Color(10, 14, 24)));
+            g.fillRect(tx, ty, tw, th);
+            // Marble checkered floor
+            for (int r = 0; r < 2; r++) {
+                for (int c = 0; c < 6; c++) {
+                    g.setColor((r + c) % 2 == 0 ? new Color(200, 205, 215) : new Color(30, 35, 45));
+                    g.fillRect(tx + c * 15, ty + th - 20 + r * 10, 15, 10);
+                }
+            }
+            // Blue spotlight cone
+            g.setPaint(new GradientPaint(tx + tw / 2, ty, new Color(80, 170, 255, 70), tx + tw / 2, ty + th - 18, new Color(80, 170, 255, 0)));
+            int[] sx = {tx + tw / 2 - 8, tx + tw / 2 + 8, tx + tw - 12, tx + 12};
+            int[] sy = {ty, ty, ty + th - 18, ty + th - 18};
+            g.fillPolygon(sx, sy, 4);
+            // Centerpiece: Starry Night Frame
+            int fx = tx + 24, fy = ty + 14, fw = 42, fh = 32;
+            g.setColor(new Color(215, 175, 75));
+            g.fillRect(fx, fy, fw, fh);
+            g.setColor(new Color(15, 25, 60));
+            g.fillRect(fx + 3, fy + 3, fw - 6, fh - 6);
+            // Swirls & Moon
+            g.setColor(new Color(255, 220, 80));
+            g.fillOval(fx + fw - 12, fy + 5, 6, 6);
+            g.setColor(new Color(90, 180, 255));
+            g.drawArc(fx + 6, fy + 12, 18, 10, 0, 180);
+            g.setColor(new Color(255, 230, 120));
+            g.drawArc(fx + 16, fy + 14, 16, 8, 40, 160);
+            // Top-Right Surveillance Camera
+            g.setColor(new Color(45, 55, 70));
+            g.fillRect(tx + tw - 16, ty + 4, 12, 8);
+            g.setColor(new Color(0, 230, 255));
+            g.fillOval(tx + tw - 18, ty + 8, 4, 4);
+        } else if (levelIndex == 2) {
+            // The Royal Exhibition: Crimson damask wall, velvet carpet, golden crown under cloche, laser beams
+            g.setPaint(new GradientPaint(tx, ty, new Color(68, 14, 22), tx, ty + th, new Color(32, 6, 10)));
+            g.fillRect(tx, ty, tw, th);
+            // Scarlet carpet runner
+            g.setColor(new Color(160, 20, 35));
+            g.fillRect(tx + 18, ty + th - 24, tw - 36, 24);
+            g.setColor(new Color(230, 180, 70));
+            g.drawLine(tx + 18, ty + th - 24, tx + 18, ty + th);
+            g.drawLine(tx + tw - 18, ty + th - 24, tx + tw - 18, ty + th);
+            // Pedestal with Gold Crown
+            g.setColor(new Color(85, 70, 50));
+            g.fillRect(tx + tw / 2 - 14, ty + th - 38, 28, 16);
+            // Glass Cloche Dome
+            g.setColor(new Color(220, 240, 255, 90));
+            g.fillArc(tx + tw / 2 - 12, ty + th - 52, 24, 28, 0, 180);
+            // Golden Crown inside
+            g.setColor(new Color(255, 215, 0));
+            int[] cx = {tx + tw / 2 - 8, tx + tw / 2 - 8, tx + tw / 2 - 4, tx + tw / 2, tx + tw / 2 + 4, tx + tw / 2 + 8, tx + tw / 2 + 8};
+            int[] cy = {ty + th - 38, ty + th - 44, ty + th - 41, ty + th - 46, ty + th - 41, ty + th - 44, ty + th - 38};
+            g.fillPolygon(cx, cy, 7);
+            // Ruby jewel
+            g.setColor(new Color(255, 30, 50));
+            g.fillOval(tx + tw / 2 - 2, ty + th - 41, 4, 4);
+            // Red laser tripwires crossing
+            g.setColor(new Color(255, 40, 40, 200));
+            g.setStroke(new BasicStroke(1.5f));
+            g.drawLine(tx + 6, ty + 12, tx + tw - 6, ty + th - 28);
+            g.drawLine(tx + tw - 6, ty + 16, tx + 6, ty + th - 24);
+            g.setStroke(new BasicStroke(1.0f));
+        } else if (levelIndex == 3) {
+            // The Museum of Ancient Art: Egyptian sandstone wall, pillars, gold sarcophagus silhouette, torches
+            g.setPaint(new GradientPaint(tx, ty, new Color(72, 52, 28), tx, ty + th, new Color(38, 26, 12)));
+            g.fillRect(tx, ty, tw, th);
+            // Stone slab floor
+            g.setColor(new Color(95, 75, 45));
+            g.fillRect(tx, ty + th - 20, tw, 20);
+            g.setColor(new Color(45, 35, 20));
+            for (int x = tx + 14; x < tx + tw; x += 22) g.drawLine(x, ty + th - 20, x, ty + th);
+            // Sandstone Pylon Columns
+            g.setColor(new Color(110, 85, 50));
+            g.fillRect(tx + 4, ty + 6, 12, th - 26);
+            g.fillRect(tx + tw - 16, ty + 6, 12, th - 26);
+            // Hieroglyphic rings
+            g.setColor(new Color(60, 45, 25));
+            g.drawLine(tx + 4, ty + 18, tx + 16, ty + 18);
+            g.drawLine(tx + 4, ty + 32, tx + 16, ty + 32);
+            g.drawLine(tx + tw - 16, ty + 18, tx + tw - 4, ty + 18);
+            g.drawLine(tx + tw - 16, ty + 32, tx + tw - 4, ty + 32);
+            // Golden Sarcophagus Silhouette
+            int sx = tx + tw / 2 - 11, sy = ty + 12, sw = 22, sh = th - 32;
+            g.setColor(new Color(225, 180, 50));
+            g.fillRoundRect(sx, sy, sw, sh, 10, 10);
+            g.setColor(new Color(40, 180, 200));
+            g.fillRect(sx + 3, sy + 16, sw - 6, 4);
+            g.fillRect(sx + 3, sy + 26, sw - 6, 4);
+            // Pharaoh eye / nemes
+            g.setColor(new Color(50, 35, 15));
+            g.fillOval(sx + 6, sy + 6, 10, 6);
+            // Torch flames
+            g.setColor(new Color(255, 160, 30, 220));
+            g.fillOval(tx + 8, ty + 12, 6, 9);
+            g.fillOval(tx + tw - 14, ty + 12, 6, 9);
+        } else {
+            // The National Art Museum: High-tech cyber vault, blast doors, cyan laser grid, master diamond
+            g.setPaint(new GradientPaint(tx, ty, new Color(18, 22, 32), tx, ty + th, new Color(8, 10, 16)));
+            g.fillRect(tx, ty, tw, th);
+            // Heavy steel vault blast door frame
+            g.setColor(new Color(45, 55, 75));
+            g.drawRect(tx + 4, ty + 4, tw - 8, th - 8);
+            g.drawRect(tx + 8, ty + 8, tw - 16, th - 16);
+            // Biometric Cyan Laser Grid
+            g.setColor(new Color(0, 220, 255, 160));
+            for (int y = ty + 16; y < ty + th - 12; y += 14) g.drawLine(tx + 10, y, tx + tw - 10, y);
+            for (int x = tx + 18; x < tx + tw - 10; x += 18) g.drawLine(x, ty + 10, x, ty + th - 10);
+            // Floating Master Diamond
+            int mx = tx + tw / 2, my = ty + th / 2;
+            int[] dx = {mx, mx + 10, mx, mx - 10};
+            int[] dy = {my - 12, my, my + 12, my};
+            g.setColor(new Color(180, 245, 255));
+            g.fillPolygon(dx, dy, 4);
+            g.setColor(new Color(255, 255, 255));
+            g.drawPolygon(dx, dy, 4);
+            // Diamond glint sparkle
+            g.fillRect(mx - 1, my - 14, 2, 6);
+            g.fillRect(mx - 1, my + 8, 2, 6);
+            g.fillRect(mx - 14, my - 1, 6, 2);
+            g.fillRect(mx + 8, my - 1, 6, 2);
+        }
+
+        // Locked overlay
+        if (!unlocked) {
+            g.setColor(new Color(8, 10, 16, 210));
+            g.fillRect(tx, ty, tw, th);
+            // Steel security grate bars
+            g.setColor(new Color(75, 80, 95));
+            for (int x = tx + 14; x < tx + tw; x += 16) g.drawLine(x, ty, x, ty + th);
+            // Heavy Brass Padlock
+            int lx = tx + tw / 2, ly = ty + th / 2;
+            g.setColor(new Color(200, 195, 210));
+            g.drawArc(lx - 9, ly - 16, 18, 18, 0, 180);
+            g.setColor(new Color(215, 175, 60));
+            g.fillRoundRect(lx - 12, ly - 6, 24, 20, 4, 4);
+            g.setColor(new Color(130, 95, 25));
+            g.drawRoundRect(lx - 12, ly - 6, 24, 20, 4, 4);
+            // Keyhole
+            g.setColor(new Color(30, 20, 10));
+            g.fillOval(lx - 2, ly - 1, 4, 4);
+            g.fillRect(lx - 1, ly + 2, 2, 5);
+        }
+
+        // Outer border
+        g.setClip(oldClip);
+        g.setColor(unlocked ? new Color(175, 138, 75) : new Color(75, 68, 75));
+        g.drawRoundRect(tx, ty, tw, th, 6, 6);
     }
 
     private Rectangle shopTabEquipmentBounds() {
@@ -2744,6 +3080,21 @@ public class GamePanel extends JPanel {
 
         if (shopTab == 0) {
             // --- TACTICAL EQUIPMENT TAB ---
+            String[] chips = {
+                "[TACTICAL // BLIND SPEC]",
+                "[LURE // ACOUSTIC DISTRACTION]",
+                "[BURGLARY // SECURITY BYPASS]",
+                "[STEALTH // SILENT FOOTWEAR]",
+                "[FORGERY // STUDIO DEXTERITY]"
+            };
+            String[] stats = {
+                "BLIND: 7.0s  •  RADIUS: 220px  •  KEY: [G]",
+                "THROW: +35%  •  LURE: 220px  •  KEY: [Q]",
+                "BYPASS: +50%  •  LOCKPICK: SILENT",
+                "FOOTSTEPS: 0% NOISE  •  SPRINT: -50%",
+                "STUDIO: +35s BONUS  •  LINE: PRECISION"
+            };
+
             for (int i = 0; i < 6; i++) {
                 Rectangle card = shopItemBounds(i);
                 boolean hovered = hoverX >= 0 && hoverY >= 0 && card.contains(hoverX, hoverY);
@@ -2756,37 +3107,56 @@ public class GamePanel extends JPanel {
                     boolean owned = levelManager.hasUpgrade(key);
                     boolean equipped = levelManager.isEquipped(key);
 
-                    g.setColor(equipped ? new Color(32, 45, 36) : hovered ? new Color(42, 38, 50) : new Color(28, 26, 35));
-                    g.fillRoundRect(card.x, card.y, card.width, card.height, 10, 10);
-                    g.setColor(equipped ? new Color(85, 225, 140) : hovered ? GOLD : owned ? new Color(110, 160, 120) : new Color(90, 75, 65));
-                    g.drawRoundRect(card.x, card.y, card.width, card.height, 10, 10);
+                    g.setColor(equipped ? new Color(30, 44, 35) : hovered ? new Color(42, 38, 50) : new Color(26, 24, 32));
+                    g.fillRoundRect(card.x, card.y, card.width, card.height, 8, 8);
+                    g.setColor(equipped ? new Color(85, 225, 140) : hovered ? GOLD : owned ? new Color(110, 160, 120) : new Color(80, 72, 65));
+                    g.drawRoundRect(card.x, card.y, card.width, card.height, 8, 8);
 
-                    // Left icon box
-                    int ibx = card.x + 10, iby = card.y + 10, ibw = 80, ibh = 92;
-                    g.setColor(new Color(16, 14, 20));
+                    // Left blueprint icon box
+                    int ibx = card.x + 8, iby = card.y + 8, ibw = 88, ibh = 96;
+                    g.setColor(new Color(14, 18, 28));
                     g.fillRoundRect(ibx, iby, ibw, ibh, 6, 6);
-                    g.setColor(new Color(60, 50, 45));
-                    g.drawRoundRect(ibx, iby, ibw, ibh, 6, 6);
+                    g.setColor(new Color(35, 65, 90, 70));
+                    for (int gx = ibx + 12; gx < ibx + ibw; gx += 16) g.drawLine(gx, iby, gx, iby + ibh);
+                    for (int gy = iby + 12; gy < iby + ibh; gy += 16) g.drawLine(ibx, gy, ibx + ibw, gy);
+                    // Corner reticles
+                    g.setColor(new Color(75, 200, 240, 120));
+                    g.drawLine(ibx + 4, iby + 4, ibx + 10, iby + 4);
+                    g.drawLine(ibx + 4, iby + 4, ibx + 4, iby + 10);
+                    g.drawLine(ibx + ibw - 4, iby + 4, ibx + ibw - 10, iby + 4);
+                    g.drawLine(ibx + ibw - 4, iby + 4, ibx + ibw - 4, iby + 10);
+                    // Gadget icon
                     drawGadgetIcon(g, i, ibx + ibw / 2, iby + ibh / 2, 48);
+                    g.setColor(equipped ? new Color(85, 225, 140) : owned ? new Color(160, 135, 75) : new Color(60, 55, 65));
+                    g.drawRoundRect(ibx, iby, ibw, ibh, 6, 6);
 
                     // Right content
-                    int tx = card.x + 100;
-                    g.setFont(new Font("Monospaced", Font.BOLD, 13));
+                    int tx = card.x + 104;
+                    g.setFont(new Font("Monospaced", Font.BOLD, 12));
                     g.setColor(new Color(255, 225, 155));
-                    g.drawString(name.toUpperCase(), tx, card.y + 24);
+                    g.drawString(name.toUpperCase(), tx, card.y + 20);
 
+                    // Category Chip
+                    g.setFont(new Font("Monospaced", Font.BOLD, 8));
+                    g.setColor(i == 0 ? new Color(200, 140, 245) : i == 1 ? new Color(245, 190, 80) : i == 2 ? new Color(80, 220, 240) : i == 3 ? new Color(100, 235, 150) : new Color(255, 215, 100));
+                    g.drawString(chips[i], tx, card.y + 34);
+
+                    // Stat specs chip
                     g.setFont(new Font("Monospaced", Font.BOLD, 9));
-                    g.setColor(new Color(110, 230, 180));
-                    g.drawString("[TACTICAL GADGET]", tx, card.y + 38);
+                    g.setColor(new Color(215, 210, 230));
+                    g.drawString(stats[i], tx, card.y + 48);
 
-                    g.setFont(new Font("Monospaced", Font.PLAIN, 10));
-                    g.setColor(new Color(195, 190, 205));
-                    g.drawString(desc, tx, card.y + 55);
+                    // Lore description
+                    g.setFont(new Font("Monospaced", Font.PLAIN, 9));
+                    g.setColor(new Color(165, 160, 175));
+                    String fDesc = desc;
+                    if (fDesc.length() > 42) fDesc = fDesc.substring(0, 39) + "...";
+                    g.drawString(fDesc, tx, card.y + 63);
 
                     // Interactive Button Pill
                     int btnX = tx;
                     int btnY = card.y + 72;
-                    int btnW = 185;
+                    int btnW = 210;
                     int btnH = 26;
 
                     if (equipped) {
@@ -2794,17 +3164,17 @@ public class GamePanel extends JPanel {
                         g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                         g.setColor(new Color(65, 215, 120));
                         g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
-                        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                        g.setFont(new Font("Monospaced", Font.BOLD, 9));
                         g.setColor(new Color(130, 255, 170));
-                        drawCentered(g, "✔ ARMED (CLICK TO UNEQUIP)", btnX + btnW / 2, btnY + 17);
+                        drawCentered(g, "✔ ARMED IN LOADOUT (CLICK TO UNEQUIP)", btnX + btnW / 2, btnY + 17);
                     } else if (owned) {
                         g.setColor(hovered ? new Color(75, 62, 42) : new Color(52, 42, 28));
                         g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                         g.setColor(new Color(235, 195, 105));
                         g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
-                        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                        g.setFont(new Font("Monospaced", Font.BOLD, 9));
                         g.setColor(new Color(255, 235, 170));
-                        drawCentered(g, "✦ EQUIP TO LOADOUT", btnX + btnW / 2, btnY + 17);
+                        drawCentered(g, "✦ ARM TO LOADOUT (CLICK TO EQUIP)", btnX + btnW / 2, btnY + 17);
                     } else {
                         boolean canAfford = levelManager.getTotalRewards() >= cost;
                         if (canAfford) {
@@ -2812,49 +3182,61 @@ public class GamePanel extends JPanel {
                             g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                             g.setColor(new Color(255, 215, 100));
                             g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
-                            g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                            g.setFont(new Font("Monospaced", Font.BOLD, 9));
                             g.setColor(new Color(255, 245, 210));
-                            drawCentered(g, "💰 UNLOCK - " + cost + " CR", btnX + btnW / 2, btnY + 17);
+                            drawCentered(g, "🪙 UNLOCK GADGET - " + cost + " CR", btnX + btnW / 2, btnY + 17);
                         } else {
                             g.setColor(new Color(28, 26, 32));
                             g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                             g.setColor(new Color(70, 65, 75));
                             g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
-                            g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                            g.setFont(new Font("Monospaced", Font.BOLD, 9));
                             g.setColor(new Color(145, 140, 150));
-                            drawCentered(g, "🔒 NEED " + cost + " CR", btnX + btnW / 2, btnY + 17);
+                            drawCentered(g, "🔒 NEED " + cost + " CR (LOCKED)", btnX + btnW / 2, btnY + 17);
                         }
                     }
                 } else {
-                    // Card 5: Operative Satchel Status Summary
-                    g.setColor(new Color(24, 26, 35));
-                    g.fillRoundRect(card.x, card.y, card.width, card.height, 10, 10);
+                    // Card 5: Operative Tactical Arsenal Loadout Dock
+                    g.setColor(new Color(22, 24, 34));
+                    g.fillRoundRect(card.x, card.y, card.width, card.height, 8, 8);
                     g.setColor(new Color(180, 140, 75));
-                    g.drawRoundRect(card.x, card.y, card.width, card.height, 10, 10);
+                    g.drawRoundRect(card.x, card.y, card.width, card.height, 8, 8);
 
-                    int ibx = card.x + 10, iby = card.y + 10, ibw = 80, ibh = 92;
-                    g.setColor(new Color(16, 14, 20));
+                    int ibx = card.x + 8, iby = card.y + 8, ibw = 88, ibh = 96;
+                    g.setColor(new Color(16, 18, 26));
                     g.fillRoundRect(ibx, iby, ibw, ibh, 6, 6);
-                    g.setColor(new Color(60, 50, 45));
+                    g.setColor(new Color(75, 65, 55));
                     g.drawRoundRect(ibx, iby, ibw, ibh, 6, 6);
                     drawGadgetIcon(g, 5, ibx + ibw / 2, iby + ibh / 2, 48);
 
-                    int tx = card.x + 100;
-                    g.setFont(new Font("Monospaced", Font.BOLD, 13));
+                    int tx = card.x + 104;
+                    g.setFont(new Font("Monospaced", Font.BOLD, 12));
                     g.setColor(new Color(255, 225, 155));
-                    g.drawString("HEIST LOADOUT ARSENAL", tx, card.y + 24);
+                    g.drawString("OPERATIVE ARSENAL LOADOUT", tx, card.y + 20);
 
-                    g.setFont(new Font("Monospaced", Font.BOLD, 9));
-                    g.setColor(new Color(245, 185, 90));
-                    g.drawString("[INFILTRATION GEAR]", tx, card.y + 38);
+                    // Capacity pill
+                    int armedCount = levelManager.getEquippedCount();
+                    g.setFont(new Font("Monospaced", Font.BOLD, 8));
+                    g.setColor(new Color(100, 235, 150));
+                    g.drawString("[CAPACITY: " + armedCount + " / 2 TACTICAL SLOTS ARMED]", tx, card.y + 34);
 
-                    g.setFont(new Font("Monospaced", Font.PLAIN, 10));
-                    g.setColor(new Color(195, 190, 205));
-                    g.drawString("Armed: " + levelManager.getEquippedCount() + "/2 tactical items equipped.", tx, card.y + 55);
+                    // Equipped items breakdown
+                    java.util.List<String> armedList = new java.util.ArrayList<>();
+                    for (int k = 0; k < 5; k++) {
+                        if (levelManager.isEquipped(LevelManager.ALL_EQUIPMENT[k])) {
+                            armedList.add(LevelManager.EQUIPMENT_NAMES[k]);
+                        }
+                    }
+                    g.setFont(new Font("Monospaced", Font.PLAIN, 9));
+                    g.setColor(new Color(210, 205, 220));
+                    String slot1 = armedList.size() > 0 ? "SLOT 1: " + armedList.get(0).toUpperCase() : "SLOT 1: [EMPTY]";
+                    String slot2 = armedList.size() > 1 ? "SLOT 2: " + armedList.get(1).toUpperCase() : "SLOT 2: [EMPTY]";
+                    g.drawString(slot1, tx, card.y + 50);
+                    g.drawString(slot2, tx, card.y + 64);
 
                     int btnX = tx;
                     int btnY = card.y + 72;
-                    int btnW = 185;
+                    int btnW = 210;
                     int btnH = 26;
                     g.setColor(new Color(20, 52, 32));
                     g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
@@ -2862,7 +3244,7 @@ public class GamePanel extends JPanel {
                     g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                     g.setFont(new Font("Monospaced", Font.BOLD, 9));
                     g.setColor(new Color(130, 255, 170));
-                    drawCentered(g, "✔ LOADOUT READY FOR HEIST", btnX + btnW / 2, btnY + 17);
+                    drawCentered(g, "✔ ARSENAL READY FOR HEIST", btnX + btnW / 2, btnY + 17);
                 }
             }
         } else {
@@ -2873,15 +3255,23 @@ public class GamePanel extends JPanel {
                 LevelManager.OUTFIT_NAMES[2].toUpperCase(),
                 LevelManager.OUTFIT_NAMES[3].toUpperCase(),
                 LevelManager.OUTFIT_NAMES[4].toUpperCase(),
-                "SYNDICATE MIRROR"
+                "SAFEHOUSE ATELIER"
+            };
+            String[] chips = {
+                "[STANDARD STEALTH // SHADOW WEAVE]",
+                "[CURATORIAL UNIFORM // SOCIAL STEALTH]",
+                "[HIGH-SOCIETY GALA // CRIMSON VELVET]",
+                "[DARK OPERATIVE // SILENT THREADS]",
+                "[URBAN ROGUE // NIMBLE RUNNER]",
+                "[SPECIAL FACILITY // WARDROBE]"
             };
             String[] descs = {
-                "Standard issue dark wool infiltrator suit",
-                "Curator uniform. Pass through halls in plain sight",
-                "Formal crimson velvet suit tailored for midnight heists",
-                "Dark stealth shadow weave for silent ghost runs",
-                "Casual street rogue outfit with gold trim accents",
-                "Operative disguise and headwear vanity atelier"
+                "Midnight operative cloak blends into gallery shadows",
+                "Curatorial uniform cuts guard suspicion build by 25%",
+                "Tailored crimson velvet suit for midnight gala heists",
+                "Carbon shadow weave reduces sprint vibration ripples",
+                "Agile street rogue jacket engineered for high mobility",
+                "Operative safehouse mirror & accessories atelier"
             };
             int[] costs = {
                 0,
@@ -2906,12 +3296,12 @@ public class GamePanel extends JPanel {
                 boolean equipped = i < 5 && levelManager.getSelectedOutfit() == i;
 
                 g.setColor(equipped ? new Color(52, 42, 34) : hovered ? new Color(42, 38, 50) : new Color(28, 26, 35));
-                g.fillRoundRect(card.x, card.y, card.width, card.height, 10, 10);
+                g.fillRoundRect(card.x, card.y, card.width, card.height, 8, 8);
                 g.setColor(equipped ? new Color(245, 215, 120) : hovered ? GOLD : owned[i] ? new Color(110, 160, 120) : new Color(90, 75, 65));
-                g.drawRoundRect(card.x, card.y, card.width, card.height, 10, 10);
+                g.drawRoundRect(card.x, card.y, card.width, card.height, 8, 8);
 
                 // Left icon / showcase box
-                int ibx = card.x + 10, iby = card.y + 10, ibw = 80, ibh = 92;
+                int ibx = card.x + 8, iby = card.y + 8, ibw = 88, ibh = 96;
                 g.setColor(new Color(16, 14, 20));
                 g.fillRoundRect(ibx, iby, ibw, ibh, 6, 6);
                 g.setColor(new Color(60, 50, 45));
@@ -2924,23 +3314,25 @@ public class GamePanel extends JPanel {
                 }
 
                 // Right content
-                int tx = card.x + 100;
-                g.setFont(new Font("Monospaced", Font.BOLD, 13));
+                int tx = card.x + 104;
+                g.setFont(new Font("Monospaced", Font.BOLD, 12));
                 g.setColor(new Color(255, 225, 155));
-                g.drawString(names[i], tx, card.y + 24);
+                g.drawString(names[i], tx, card.y + 20);
 
-                g.setFont(new Font("Monospaced", Font.BOLD, 9));
-                g.setColor(i < 5 ? new Color(245, 175, 80) : new Color(110, 230, 180));
-                g.drawString(i < 5 ? "[THIEF DISGUISE]" : "[SPECIAL FACILITY]", tx, card.y + 38);
+                g.setFont(new Font("Monospaced", Font.BOLD, 8));
+                g.setColor(i < 5 ? new Color(245, 180, 85) : new Color(110, 230, 180));
+                g.drawString(chips[i], tx, card.y + 34);
 
-                g.setFont(new Font("Monospaced", Font.PLAIN, 10));
-                g.setColor(new Color(195, 190, 205));
-                g.drawString(descs[i], tx, card.y + 55);
+                g.setFont(new Font("Monospaced", Font.PLAIN, 9));
+                g.setColor(new Color(185, 180, 195));
+                String fDesc = descs[i];
+                if (fDesc.length() > 42) fDesc = fDesc.substring(0, 39) + "...";
+                g.drawString(fDesc, tx, card.y + 54);
 
                 // Interactive Button Pill
                 int btnX = tx;
                 int btnY = card.y + 72;
-                int btnW = 185;
+                int btnW = 210;
                 int btnH = 26;
 
                 if (i < 5) {
@@ -2949,17 +3341,17 @@ public class GamePanel extends JPanel {
                         g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                         g.setColor(new Color(65, 215, 120));
                         g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
-                        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                        g.setFont(new Font("Monospaced", Font.BOLD, 9));
                         g.setColor(new Color(130, 255, 170));
-                        drawCentered(g, "✔ CURRENTLY WORN", btnX + btnW / 2, btnY + 17);
+                        drawCentered(g, "✔ CURRENTLY WORN IN HEISTS", btnX + btnW / 2, btnY + 17);
                     } else if (owned[i]) {
                         g.setColor(hovered ? new Color(85, 68, 45) : new Color(60, 48, 32));
                         g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                         g.setColor(new Color(235, 195, 105));
                         g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
-                        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                        g.setFont(new Font("Monospaced", Font.BOLD, 9));
                         g.setColor(new Color(255, 235, 170));
-                        drawCentered(g, "✦ EQUIP DISGUISE", btnX + btnW / 2, btnY + 17);
+                        drawCentered(g, "✦ WEAR DISGUISE", btnX + btnW / 2, btnY + 17);
                     } else {
                         boolean canAfford = levelManager.getTotalRewards() >= costs[i];
                         if (canAfford) {
@@ -2967,15 +3359,15 @@ public class GamePanel extends JPanel {
                             g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                             g.setColor(new Color(255, 215, 100));
                             g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
-                            g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                            g.setFont(new Font("Monospaced", Font.BOLD, 9));
                             g.setColor(new Color(255, 245, 210));
-                            drawCentered(g, "💰 UNLOCK - " + costs[i] + " CR", btnX + btnW / 2, btnY + 17);
+                            drawCentered(g, "🪙 UNLOCK DISGUISE - " + costs[i] + " CR", btnX + btnW / 2, btnY + 17);
                         } else {
                             g.setColor(new Color(28, 26, 32));
                             g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
                             g.setColor(new Color(70, 65, 75));
                             g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
-                            g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                            g.setFont(new Font("Monospaced", Font.BOLD, 9));
                             g.setColor(new Color(145, 140, 150));
                             drawCentered(g, "🔒 NEED " + costs[i] + " CR", btnX + btnW / 2, btnY + 17);
                         }
@@ -3001,11 +3393,11 @@ public class GamePanel extends JPanel {
     }
 
     private Rectangle customizeRotateLeftBounds() {
-        return new Rectangle(100, 371, 104, 30);
+        return new Rectangle(96, 418, 106, 28);
     }
 
     private Rectangle customizeRotateRightBounds() {
-        return new Rectangle(214, 371, 104, 30);
+        return new Rectangle(212, 418, 106, 28);
     }
 
     private Rectangle customizeTabBounds(int tab) {
@@ -3067,20 +3459,47 @@ public class GamePanel extends JPanel {
 
         // 1. Safehouse Dressing Mirror Frame (Left)
         int mx = 84, my = 106, mw = 246, mh = 356;
-        g.setColor(new Color(24, 22, 30));
+        // Deep obsidian background behind mirror glass
+        g.setColor(new Color(18, 16, 24));
         g.fillRoundRect(mx, my, mw, mh, 10, 10);
-        g.setColor(GOLD);
+
+        // Top-down warm golden spotlight cone onto the operative
+        g.setPaint(new RadialGradientPaint(
+            new Point2D.Float(mx + mw / 2.0f, my + 45.0f),
+            mw * 0.75f,
+            new float[]{0.0f, 0.55f, 1.0f},
+            new Color[]{new Color(255, 235, 175, 75), new Color(200, 160, 90, 25), new Color(18, 16, 24, 0)}
+        ));
+        g.fillRoundRect(mx + 4, my + 4, mw - 8, mh - 8, 8, 8);
+
+        // Double gold bevel border with corner filigree
+        g.setColor(new Color(110, 80, 42));
         g.drawRoundRect(mx, my, mw, mh, 10, 10);
+        g.setColor(new Color(225, 180, 95));
+        g.drawRoundRect(mx + 3, my + 3, mw - 6, mh - 6, 8, 8);
+        g.setColor(new Color(75, 55, 30));
+        g.drawRoundRect(mx + 5, my + 5, mw - 10, mh - 10, 6, 6);
 
+        // Mirror Header Ribbon
         g.setFont(new Font("Monospaced", Font.BOLD, 12));
-        g.setColor(new Color(231, 190, 105));
-        drawCentered(g, "SAFEHOUSE MIRROR", mx + mw / 2, my + 24);
+        g.setColor(new Color(255, 225, 140));
+        drawCentered(g, "SAFEHOUSE ATELIER MIRROR", mx + mw / 2, my + 24);
 
-        // Circular Pedestal Rug
-        g.setColor(new Color(45, 36, 48));
-        g.fillOval(mx + 43, my + 175, 160, 36);
-        g.setColor(new Color(180, 140, 75));
-        g.drawOval(mx + 47, my + 178, 152, 30);
+        // Circular Velvet Rug with Gold Rope Fringe
+        int rx = mx + 38, ry = my + 148, rw = 170, rh = 34;
+        g.setColor(new Color(85, 20, 32)); // Crimson velvet
+        g.fillOval(rx, ry, rw, rh);
+        g.setColor(new Color(230, 185, 80)); // Gold rope trim
+        g.drawOval(rx, ry, rw, rh);
+        g.setColor(new Color(45, 12, 18));
+        g.fillOval(rx + 6, ry + 4, rw - 12, rh - 8);
+
+        // Character breathing idle animation
+        double bob = Math.sin(animationFrame * 0.12) * 2.0;
+
+        // Soft drop shadow under operative feet
+        g.setColor(new Color(10, 8, 14, 180));
+        g.fillOval(mx + 85, my + 160, 76, 16);
 
         // Animated character in the mirror
         if (playerSpriteFrames != null && playerSpriteFrames.length > 0 && playerSpriteFrames[0].length > 0) {
@@ -3089,22 +3508,41 @@ public class GamePanel extends JPanel {
             BufferedImage frameImg = getTintedPlayerFrame(playerSpriteFrames[actionRow][frame], selectedOutfit);
             Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            g.drawImage(frameImg, mx + 68, my + 55, 110, 146, null);
-            drawPlayerAccessory(g, mx + 68, my + 55, 110, 146, selectedAccessory, customizePreviewDirection);
+            g.drawImage(frameImg, mx + 68, (int)(my + 34 + bob), 110, 146, null);
+            drawPlayerAccessory(g, mx + 68, (int)(my + 34 + bob), 110, 146, selectedAccessory, customizePreviewDirection);
             if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
         }
 
-        // Active outfit and accessory badges
-        g.setFont(new Font("Monospaced", Font.BOLD, 12));
-        g.setColor(new Color(255, 230, 165));
-        drawCentered(g, LevelManager.OUTFIT_NAMES[selectedOutfit].toUpperCase(), mx + mw / 2, my + 234);
+        // Diagonal glass reflection sheen streak across mirror
+        g.setColor(new Color(255, 255, 255, 16));
+        g.fillRect(mx + mw - 70, my + 10, 30, mh - 80);
+
+        // Active operative dossier plaque below
+        int pqX = mx + 12, pqY = my + 192, pqW = mw - 24, pqH = 110;
+        g.setColor(new Color(14, 13, 20));
+        g.fillRoundRect(pqX, pqY, pqW, pqH, 6, 6);
+        g.setColor(new Color(85, 72, 60));
+        g.drawRoundRect(pqX, pqY, pqW, pqH, 6, 6);
 
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(new Color(195, 215, 245));
-        drawCentered(g, "GEAR: " + LevelManager.ACCESSORY_NAMES[selectedAccessory].toUpperCase(), mx + mw / 2, my + 249);
+        g.setColor(new Color(255, 220, 140));
+        drawCentered(g, "[ OPERATIVE DOSSIER ]", pqX + pqW / 2, pqY + 16);
 
-        g.setColor(new Color(120, 235, 160));
-        drawCentered(g, "● WORN IN HEISTS", mx + mw / 2, my + 263);
+        g.setFont(new Font("Monospaced", Font.BOLD, 11));
+        g.setColor(new Color(255, 235, 175));
+        drawCentered(g, LevelManager.OUTFIT_NAMES[selectedOutfit].toUpperCase(), pqX + pqW / 2, pqY + 34);
+
+        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        g.setColor(new Color(190, 210, 240));
+        drawCentered(g, "GEAR: " + LevelManager.ACCESSORY_NAMES[selectedAccessory].toUpperCase(), pqX + pqW / 2, pqY + 52);
+
+        g.setColor(new Color(110, 235, 150));
+        drawCentered(g, "● DEPLOYED IN MUSEUM RUNS", pqX + pqW / 2, pqY + 70);
+
+        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        g.setColor(new Color(245, 185, 95));
+        String viewStr = customizePreviewDirection == 0 ? "FRONT" : customizePreviewDirection == 1 ? "RIGHT PROFILE" : customizePreviewDirection == 2 ? "BACK" : "LEFT PROFILE";
+        drawCentered(g, "VIEW: " + viewStr, pqX + pqW / 2, pqY + 90);
 
         // Rotation Buttons below mirror
         Rectangle rotL = customizeRotateLeftBounds();
@@ -3112,19 +3550,19 @@ public class GamePanel extends JPanel {
         boolean rotLHover = hoverX >= 0 && hoverY >= 0 && rotL.contains(hoverX, hoverY);
         boolean rotRHover = hoverX >= 0 && hoverY >= 0 && rotR.contains(hoverX, hoverY);
 
-        g.setColor(rotLHover ? new Color(75, 60, 42) : new Color(42, 36, 48));
+        g.setColor(rotLHover ? new Color(85, 68, 48) : new Color(42, 36, 48));
         g.fillRoundRect(rotL.x, rotL.y, rotL.width, rotL.height, 5, 5);
-        g.setColor(new Color(210, 175, 95));
+        g.setColor(rotLHover ? GOLD : new Color(185, 145, 80));
         g.drawRoundRect(rotL.x, rotL.y, rotL.width, rotL.height, 5, 5);
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
         g.setColor(new Color(255, 235, 185));
-        drawCentered(g, "◄ ROTATE", rotL.x + rotL.width / 2, rotL.y + 19);
+        drawCentered(g, "◄ [A] ROTATE", rotL.x + rotL.width / 2, rotL.y + 18);
 
-        g.setColor(rotRHover ? new Color(75, 60, 42) : new Color(42, 36, 48));
+        g.setColor(rotRHover ? new Color(85, 68, 48) : new Color(42, 36, 48));
         g.fillRoundRect(rotR.x, rotR.y, rotR.width, rotR.height, 5, 5);
-        g.setColor(new Color(210, 175, 95));
+        g.setColor(rotRHover ? GOLD : new Color(185, 145, 80));
         g.drawRoundRect(rotR.x, rotR.y, rotR.width, rotR.height, 5, 5);
-        drawCentered(g, "ROTATE ►", rotR.x + rotR.width / 2, rotR.y + 19);
+        drawCentered(g, "ROTATE [D] ►", rotR.x + rotR.width / 2, rotR.y + 18);
 
         // 2. Atelier Category Tabs (Right)
         String[] tabLabels = {"✦ HEIST DISGUISES (5)", "★ HEADWEAR & GEAR (6)"};
@@ -3373,72 +3811,91 @@ public class GamePanel extends JPanel {
             Rectangle row = settingsRowBounds(i);
             boolean hovered = hoverX >= 0 && hoverY >= 0 && row.contains(hoverX, hoverY);
 
-            g.setColor(hovered ? new Color(45, 40, 52) : new Color(28, 26, 35));
-            g.fillRoundRect(row.x, row.y, row.width, row.height, 6, 6);
-            g.setColor(hovered ? GOLD : new Color(110, 95, 80));
-            g.drawRoundRect(row.x, row.y, row.width, row.height, 6, 6);
+            g.setColor(hovered ? new Color(42, 36, 48) : new Color(26, 24, 32));
+            g.fillRoundRect(row.x, row.y, row.width, row.height, 8, 8);
+            g.setColor(hovered ? GOLD : new Color(90, 80, 72));
+            g.drawRoundRect(row.x, row.y, row.width, row.height, 8, 8);
 
             // Left labels
             g.setFont(new Font("Monospaced", Font.BOLD, 12));
-            g.setColor(new Color(255, 225, 155));
-            g.drawString(labels[i], row.x + 18, row.y + 17);
+            g.setColor(new Color(255, 228, 160));
+            g.drawString(labels[i], row.x + 18, row.y + 16);
 
             g.setFont(new Font("Monospaced", Font.PLAIN, 9));
             g.setColor(new Color(175, 170, 185));
-            g.drawString(descs[i], row.x + 18, row.y + 31);
+            g.drawString(descs[i], row.x + 18, row.y + 30);
 
             // Right Toggle Switch Pill
             int swW = 140, swH = 26;
             int swX = row.x + row.width - swW - 14, swY = row.y + (row.height - swH) / 2;
-
-            boolean on = states[i];
-            g.setColor(on ? new Color(25, 65, 38) : new Color(45, 35, 38));
-            g.fillRoundRect(swX, swY, swW, swH, 5, 5);
-            g.setColor(on ? new Color(65, 215, 120) : new Color(180, 90, 90));
-            g.drawRoundRect(swX, swY, swW, swH, 5, 5);
-
-            g.setFont(new Font("Monospaced", Font.BOLD, 10));
-            g.setColor(on ? new Color(130, 255, 170) : new Color(240, 140, 140));
-            drawCentered(g, (on ? "● " : "○ ") + stateLabels[i], swX + swW / 2, swY + 17);
+            drawHardwareToggleSwitch(g, swX, swY, swW, swH, states[i], stateLabels[i], i == 0);
         }
 
         // Tactile Keybindings Console
-        int kbx = 120, kby = 330, kbw = 720, kbh = 145;
-        g.setColor(new Color(22, 20, 28));
+        int kbx = 90, kby = 328, kbw = 780, kbh = 154;
+        g.setColor(new Color(20, 18, 26));
         g.fillRoundRect(kbx, kby, kbw, kbh, 8, 8);
-        g.setColor(new Color(85, 75, 68));
+        g.setColor(new Color(90, 80, 70));
         g.drawRoundRect(kbx, kby, kbw, kbh, 8, 8);
 
         g.setFont(new Font("Monospaced", Font.BOLD, 11));
-        g.setColor(new Color(231, 190, 105));
-        drawCentered(g, "KEYBOARD & HEIST CONTROLS", kbx + kbw / 2, kby + 20);
+        g.setColor(new Color(255, 222, 140));
+        drawCentered(g, "⌨ TACTICAL INFILTRATION KEYBOARD CONTROLS", kbx + kbw / 2, kby + 20);
 
-        // Cheatsheet items
-        String[][] controls = {
-            {"[WASD / ARROWS]", "Move Operative"},
-            {"[SHIFT / R]", "Sprint (Fast, Loud)"},
-            {"[CTRL / C]", "Sneak (Silent Footsteps)"},
-            {"[E]", "Forge, Swap, Steal & Hide"},
-            {"[Q]", "Throw Distraction Coin"},
-            {"[G]", "Deploy Smoke Screen"},
-            {"[P / ESC]", "Pause / Back"},
-            {"[F11]", "Toggle Fullscreen"}
-        };
+        // Vertical divider lines
+        g.setColor(new Color(55, 48, 58));
+        g.drawLine(kbx + 258, kby + 28, kbx + 258, kby + kbh - 10);
+        g.drawLine(kbx + 518, kby + 28, kbx + 518, kby + kbh - 10);
 
-        for (int c = 0; c < controls.length; c++) {
-            int col = c / 4;
-            int r = c % 4;
-            int cx = kbx + 30 + col * 350;
-            int cy = kby + 44 + r * 23;
+        // Column 1: Movement & Stealth
+        int c1x = kbx + 16;
+        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        g.setColor(new Color(245, 185, 95));
+        g.drawString("[MOVEMENT & STEALTH]", c1x, kby + 38);
 
-            g.setFont(new Font("Monospaced", Font.BOLD, 10));
-            g.setColor(new Color(255, 220, 140));
-            g.drawString(controls[c][0], cx, cy);
+        drawKeycap(g, "W", c1x, kby + 46, 20, 20, new Color(255, 215, 120));
+        drawKeycap(g, "A", c1x + 24, kby + 46, 20, 20, new Color(255, 215, 120));
+        drawKeycap(g, "S", c1x + 48, kby + 46, 20, 20, new Color(255, 215, 120));
+        drawKeycap(g, "D", c1x + 72, kby + 46, 20, 20, new Color(255, 215, 120));
+        g.setFont(new Font("Monospaced", Font.PLAIN, 9));
+        g.setColor(new Color(205, 200, 215));
+        g.drawString("Move Operative", c1x + 100, kby + 60);
 
-            g.setFont(new Font("Monospaced", Font.PLAIN, 10));
-            g.setColor(new Color(195, 190, 205));
-            g.drawString(controls[c][1], cx + 130, cy);
-        }
+        drawKeycap(g, "SHIFT", c1x, kby + 74, 52, 20, new Color(245, 175, 80));
+        g.drawString("Sprint (Loud, Drains Stamina)", c1x + 60, kby + 88);
+
+        drawKeycap(g, "CTRL", c1x, kby + 102, 46, 20, new Color(100, 235, 150));
+        g.drawString("Silent Sneak (0% Footstep Noise)", c1x + 54, kby + 116);
+
+        // Column 2: Heist Actions
+        int c2x = kbx + 276;
+        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        g.setColor(new Color(80, 215, 240));
+        g.drawString("[TACTICAL HEIST ACTIONS]", c2x, kby + 38);
+
+        drawKeycap(g, "E", c2x, kby + 46, 24, 20, new Color(255, 215, 120));
+        g.drawString("Forge, Swap, Steal & Hide", c2x + 32, kby + 60);
+
+        drawKeycap(g, "Q", c2x, kby + 74, 24, 20, new Color(245, 190, 80));
+        g.drawString("Throw Acoustic Distraction Coin", c2x + 32, kby + 88);
+
+        drawKeycap(g, "G", c2x, kby + 102, 24, 20, new Color(200, 140, 245));
+        g.drawString("Deploy Chemical Smoke Screen", c2x + 32, kby + 116);
+
+        // Column 3: System & Interface
+        int c3x = kbx + 536;
+        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        g.setColor(new Color(175, 170, 195));
+        g.drawString("[OPERATIONS & SYSTEM]", c3x, kby + 38);
+
+        drawKeycap(g, "ESC / P", c3x, kby + 46, 62, 20, new Color(215, 195, 145));
+        g.drawString("Pause / Field Dossier", c3x + 70, kby + 60);
+
+        drawKeycap(g, "F11", c3x, kby + 74, 38, 20, new Color(140, 210, 255));
+        g.drawString("Toggle Borderless Fullscreen", c3x + 46, kby + 88);
+
+        drawKeycap(g, "CLICK", c3x, kby + 102, 48, 20, new Color(235, 185, 100));
+        g.drawString("Interact & Paintbrush Tool", c3x + 56, kby + 116);
 
         if (!uiToast.isEmpty()) {
             g.setFont(new Font("Monospaced", Font.BOLD, 12));
@@ -3446,6 +3903,78 @@ public class GamePanel extends JPanel {
             drawCentered(g, uiToast, WIDTH / 2, 492);
         }
         drawButton(g, "BACK", 390, 508, false);
+    }
+
+    private void drawHardwareToggleSwitch(Graphics2D g, int x, int y, int w, int h, boolean on, String text, boolean isAudio) {
+        // Track pill
+        g.setPaint(on
+            ? new GradientPaint(x, y, new Color(22, 65, 36), x, y + h, new Color(14, 46, 25))
+            : new GradientPaint(x, y, new Color(42, 34, 40), x, y + h, new Color(25, 20, 24)));
+        g.fillRoundRect(x, y, w, h, h, h);
+        g.setColor(on ? new Color(65, 215, 120) : new Color(160, 80, 80));
+        g.drawRoundRect(x, y, w, h, h, h);
+
+        // Status text label inside track
+        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        if (on) {
+            g.setColor(new Color(130, 255, 175));
+            if (isAudio) {
+                g.drawString("ON ▂▃▅", x + 12, y + 17);
+            } else {
+                g.drawString(text, x + 12, y + 17);
+            }
+        } else {
+            g.setColor(new Color(240, 140, 140));
+            if (isAudio) {
+                g.drawString("MUTED", x + w - 48, y + 17);
+            } else {
+                g.drawString(text, x + w - 65, y + 17);
+            }
+        }
+
+        // Sliding metallic knob circle (diameter = h - 6)
+        int kd = h - 6;
+        int kx = on ? (x + w - kd - 3) : (x + 3);
+        int ky = y + 3;
+
+        // Knob shadow
+        g.setColor(new Color(8, 6, 12, 140));
+        g.fillOval(kx + 1, ky + 1, kd, kd);
+
+        // Knob metallic gradient
+        g.setPaint(new GradientPaint(kx, ky, new Color(245, 225, 160), kx + kd, ky + kd, new Color(160, 130, 70)));
+        g.fillOval(kx, ky, kd, kd);
+        g.setColor(new Color(90, 70, 35));
+        g.drawOval(kx, ky, kd, kd);
+
+        // Glowing center LED pip
+        g.setColor(on ? new Color(80, 255, 140) : new Color(255, 75, 75));
+        g.fillOval(kx + kd / 2 - 2, ky + kd / 2 - 2, 5, 5);
+        g.setColor(Color.WHITE);
+        g.fillOval(kx + kd / 2 - 1, ky + kd / 2 - 1, 2, 2);
+    }
+
+    private void drawKeycap(Graphics2D g, String label, int x, int y, int w, int h, Color accent) {
+        // Drop shadow
+        g.setColor(new Color(8, 7, 12));
+        g.fillRoundRect(x, y + 2, w, h, 4, 4);
+
+        // Keycap body
+        g.setColor(new Color(36, 32, 44));
+        g.fillRoundRect(x, y, w, h, 4, 4);
+
+        // Top highlight bevel
+        g.setColor(new Color(75, 70, 88));
+        g.drawLine(x + 2, y + 1, x + w - 3, y + 1);
+
+        // Accent outline
+        g.setColor(accent != null ? accent : new Color(140, 125, 95));
+        g.drawRoundRect(x, y, w, h, 4, 4);
+
+        // Centered Key Label
+        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        g.setColor(accent != null ? accent : new Color(255, 230, 160));
+        drawCentered(g, label, x + w / 2, y + h / 2 + 4);
     }
 
     private Rectangle galleryWingTabBounds(int wing) {
@@ -4215,33 +4744,74 @@ public class GamePanel extends JPanel {
     }
 
     private void drawBackdrop(Graphics2D g) {
-        g.setPaint(new GradientPaint(0, 0, new Color(28, 24, 34), WIDTH, HEIGHT, new Color(10, 11, 16)));
-        g.fillRect(0, 0, WIDTH, HEIGHT);
+        if (uiAssets != null && uiAssets.menuBg != null) {
+            // Draw museum gallery background
+            g.drawImage(uiAssets.menuBg, 0, 0, WIDTH, HEIGHT, null);
+            // Atmospheric dark noir vignette and gallery shadows
+            g.setPaint(new RadialGradientPaint(
+                new Point2D.Float(WIDTH / 2.0f, HEIGHT / 2.0f),
+                WIDTH * 0.65f,
+                new float[]{0.0f, 0.60f, 1.0f},
+                new Color[]{new Color(14, 12, 20, 215), new Color(10, 8, 14, 238), new Color(4, 3, 7, 252)}
+            ));
+            g.fillRect(0, 0, WIDTH, HEIGHT);
+        } else {
+            g.setPaint(new GradientPaint(0, 0, new Color(28, 24, 34), WIDTH, HEIGHT, new Color(10, 11, 16)));
+            g.fillRect(0, 0, WIDTH, HEIGHT);
+        }
 
-        g.setColor(new Color(68, 52, 36));
-        g.fillRect(18, 18, WIDTH - 36, HEIGHT - 36);
+        int bx = 22, by = 22, bw = WIDTH - 44, bh = HEIGHT - 44;
+        // Inner translucent noir slate board
+        g.setColor(new Color(16, 14, 22, 235));
+        g.fillRoundRect(bx, by, bw, bh, 8, 8);
 
-        g.setColor(new Color(18, 17, 24));
-        g.fillRect(22, 22, WIDTH - 44, HEIGHT - 44);
+        // Subtle vertical museum gallery pinstripes
+        g.setColor(new Color(255, 235, 180, 7));
+        for (int x = bx + 28; x < bx + bw - 10; x += 36) {
+            g.drawLine(x, by + 8, x, by + bh - 8);
+        }
 
-        g.setColor(new Color(180, 138, 70));
-        g.drawRect(28, 28, WIDTH - 56, HEIGHT - 56);
-        g.setColor(new Color(90, 70, 40));
-        g.drawRect(31, 31, WIDTH - 62, HEIGHT - 62);
+        // Multi-tier Ornate Gilded Gold Picture Frame
+        g.setColor(new Color(110, 82, 44));
+        g.drawRoundRect(bx, by, bw, bh, 8, 8);
+        g.setColor(new Color(225, 180, 95));
+        g.drawRoundRect(bx + 4, by + 4, bw - 8, bh - 8, 6, 6);
+        g.setColor(new Color(75, 52, 28));
+        g.drawRoundRect(bx + 7, by + 7, bw - 14, bh - 14, 4, 4);
 
-        drawCornerRivet(g, 30, 30);
-        drawCornerRivet(g, WIDTH - 30, 30);
-        drawCornerRivet(g, 30, HEIGHT - 30);
-        drawCornerRivet(g, WIDTH - 30, HEIGHT - 30);
+        // Ornate Corner Filigree & Rivets
+        drawCornerFiligree(g, bx + 12, by + 12, false, false);
+        drawCornerFiligree(g, bx + bw - 12, by + 12, true, false);
+        drawCornerFiligree(g, bx + 12, by + bh - 12, false, true);
+        drawCornerFiligree(g, bx + bw - 12, by + bh - 12, true, true);
+    }
+
+    private void drawCornerFiligree(Graphics2D g, int cx, int cy, boolean flipX, boolean flipY) {
+        int sx = flipX ? -1 : 1;
+        int sy = flipY ? -1 : 1;
+        g.setColor(new Color(235, 195, 105));
+        // L-shaped gold bracket
+        g.drawLine(cx, cy, cx + sx * 22, cy);
+        g.drawLine(cx, cy, cx, cy + sy * 22);
+        g.setColor(new Color(150, 110, 50));
+        g.drawLine(cx + sx * 3, cy + sy * 3, cx + sx * 16, cy + sy * 3);
+        g.drawLine(cx + sx * 3, cy + sy * 3, cx + sx * 3, cy + sy * 16);
+        // Diagonal corner strut
+        g.setColor(new Color(210, 165, 80));
+        g.drawLine(cx + sx * 6, cy + sy * 6, cx + sx * 14, cy + sy * 14);
+        // Corner diamond rivet
+        int rx = cx + sx * 5;
+        int ry = cy + sy * 5;
+        int[] dx = {rx, rx + sx * 3, rx, rx - sx * 3};
+        int[] dy = {ry - sy * 3, ry, ry + sy * 3, ry};
+        g.setColor(new Color(255, 230, 140));
+        g.fillPolygon(dx, dy, 4);
+        g.setColor(new Color(90, 65, 30));
+        g.drawPolygon(dx, dy, 4);
     }
 
     private void drawCornerRivet(Graphics2D g, int cx, int cy) {
-        g.setColor(new Color(245, 215, 120));
-        g.fillOval(cx - 3, cy - 3, 6, 6);
-        g.setColor(new Color(80, 60, 30));
-        g.drawOval(cx - 3, cy - 3, 6, 6);
-        g.setColor(Color.WHITE);
-        g.fillRect(cx - 1, cy - 1, 2, 2);
+        drawCornerFiligree(g, cx, cy, cx > WIDTH / 2, cy > HEIGHT / 2);
     }
 
     private void drawMuseumEmblem(Graphics2D g) {
