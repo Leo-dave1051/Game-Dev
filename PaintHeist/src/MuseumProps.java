@@ -30,9 +30,26 @@ public final class MuseumProps {
     private static BufferedImage propsSheet;
     private static final Map<PropType, BufferedImage> SPRITE_CACHE = new EnumMap<>(PropType.class);
     private static final Map<PropType, Rectangle> RECT_MAP = new EnumMap<>(PropType.class);
+    private static final Map<PropType, String> FILE_MAP = new EnumMap<>(PropType.class);
 
     static {
-        // Pixel coordinates sampled from assets/museum_props.png (1024x682)
+        // Dedicated clean PNG asset mappings
+        FILE_MAP.put(PropType.CABINET_VASE,   "cabinet_vase.png");
+        FILE_MAP.put(PropType.CABINET_CROWN,  "cabinet_crown.png");
+        FILE_MAP.put(PropType.STATUE_MARBLE,  "statue_marble.png");
+        FILE_MAP.put(PropType.STATUE_LION,    "statue_lion.png");
+        FILE_MAP.put(PropType.BENCH_RED,      "bench_red.png");
+        FILE_MAP.put(PropType.TABLE_DESK,     "table_desk.png");
+        FILE_MAP.put(PropType.WARDROBE_OAK,   "wardrobe_oak.png");
+        FILE_MAP.put(PropType.PLANT_FICUS,    "plant_ficus.png");
+        FILE_MAP.put(PropType.PLANT_URN,      "plant_ficus.png");
+        FILE_MAP.put(PropType.ROPE_BARRIER,   "rope_barrier.png");
+        FILE_MAP.put(PropType.RUG_RED,        "rug_red.png");
+        FILE_MAP.put(PropType.RUG_BLUE,       "rug_blue.png");
+        FILE_MAP.put(PropType.SECURITY_PANEL, "security_panel.png");
+        FILE_MAP.put(PropType.CAMERA_WALL,    "camera_wall.png");
+
+        // Pixel coordinates fallback for assets/museum_props.png (1024x682)
         RECT_MAP.put(PropType.CABINET_VASE,    new Rectangle(25, 48, 48, 68));
         RECT_MAP.put(PropType.CABINET_CROWN,   new Rectangle(366, 52, 92, 64));
         RECT_MAP.put(PropType.STATUE_MARBLE,   new Rectangle(102, 160, 38, 95));
@@ -50,21 +67,43 @@ public final class MuseumProps {
     }
 
     public static synchronized void loadAssets() {
-        if (propsSheet != null) return;
-        try {
-            File file = new File("assets/museum_props.png");
-            if (!file.exists()) {
-                file = new File("PaintHeist/assets/museum_props.png");
+        if (!SPRITE_CACHE.isEmpty()) return;
+
+        // 1. First priority: Load dedicated clean PNG sprites from assets/props/
+        for (PropType type : PropType.values()) {
+            String filename = FILE_MAP.get(type);
+            if (filename != null) {
+                File pf = new File("assets/props/" + filename);
+                if (!pf.exists()) pf = new File("PaintHeist/assets/props/" + filename);
+                if (pf.exists()) {
+                    try {
+                        BufferedImage img = ImageIO.read(pf);
+                        if (img != null) {
+                            SPRITE_CACHE.put(type, img);
+                            continue;
+                        }
+                    } catch (Exception e) {
+                        System.err.println("Warning: Unable to load " + pf.getPath() + ": " + e.getMessage());
+                    }
+                }
             }
-            if (file.exists()) {
-                propsSheet = ImageIO.read(file);
+        }
+
+        // 2. Fallback: Slicing from props sheet for any missing sprites
+        if (propsSheet == null) {
+            try {
+                File file = new File("assets/museum_props.png");
+                if (!file.exists()) file = new File("PaintHeist/assets/museum_props.png");
+                if (file.exists()) propsSheet = ImageIO.read(file);
+            } catch (Exception e) {
+                System.err.println("Warning: Unable to load assets/museum_props.png: " + e.getMessage());
             }
-        } catch (Exception e) {
-            System.err.println("Warning: Unable to load assets/museum_props.png: " + e.getMessage());
         }
 
         for (Map.Entry<PropType, Rectangle> entry : RECT_MAP.entrySet()) {
             PropType type = entry.getKey();
+            if (SPRITE_CACHE.containsKey(type)) continue;
+
             Rectangle r = entry.getValue();
             if (propsSheet != null && r.x + r.width <= propsSheet.getWidth() && r.y + r.height <= propsSheet.getHeight()) {
                 BufferedImage sub = propsSheet.getSubimage(r.x, r.y, r.width, r.height);

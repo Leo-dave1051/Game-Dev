@@ -106,24 +106,24 @@ public final class MuseumLevel {
                 r(24, 310, 150, 18), r(274, 310, 176, 18),
                 r(468, 310, 180, 18), r(748, 310, 208, 18)
             ),
-            rects(r(100, 190, 80, 36), r(320, 190, 80, 36), r(620, 160, 80, 40)),
-            rects(r(80, 420, 60, 24), r(680, 370, 60, 24)),
-            rects(r(580, 440, 60, 50), r(780, 440, 40, 60)),
+            rects(r(90, 175, 44, 56), r(330, 175, 44, 56), r(660, 110, 80, 48)),
+            rects(r(140, 530, 68, 34), r(550, 328, 68, 34)),
+            rects(r(560, 425, 68, 54), r(770, 420, 38, 72)),
             rects(),
-            rects(r(944, 430, 20, 36)),
+            rects(r(932, 430, 24, 36)),
             points(p(42, 540), p(920, 540)),
             points(p(220, 80)),
             strings("Mona Lisa"),
             routes(
-                route("Gallery Sentry", Guard.GuardType.REGULAR, 80, 240, 65, p(80, 240), p(260, 240), p(260, 130), p(80, 130)),
-                route("Atrium Watch", Guard.GuardType.REGULAR, 520, 370, 70, p(520, 370), p(860, 370), p(860, 520), p(520, 520)),
-                route("Foyer Sentry", Guard.GuardType.REGULAR, 80, 480, 65, p(80, 480), p(260, 480), p(260, 550), p(80, 550)),
-                route("Vault Sentinel", Guard.GuardType.REGULAR, 520, 140, 65, p(520, 140), p(860, 140), p(860, 240), p(520, 240))
+                route("Gallery Sentry", Guard.GuardType.REGULAR, 70, 255, 65, p(70, 255), p(280, 255), p(280, 140), p(70, 140)),
+                route("Atrium Watch", Guard.GuardType.REGULAR, 500, 380, 70, p(500, 380), p(860, 380), p(860, 520), p(500, 520)),
+                route("Foyer Sentry", Guard.GuardType.REGULAR, 90, 440, 65, p(90, 440), p(330, 440), p(330, 520), p(90, 520)),
+                route("Vault Sentinel", Guard.GuardType.REGULAR, 500, 255, 65, p(500, 255), p(850, 255), p(850, 135), p(500, 135))
             ),
-            hides(hide("Gallery wardrobe", 370, 110, 44, 52), hide("Storage locker", 870, 230, 44, 50)),
+            hides(hide("Gallery wardrobe", 370, 95, 48, 72), hide("Storage locker", 880, 195, 48, 72)),
             lootItems(
-                new MuseumLoot(1, "Museum Donation Box", MuseumLoot.LootType.DONATION_BOX, 180, 520, 180),
-                new MuseumLoot(2, "Antique Silver Clock", MuseumLoot.LootType.CLOCK, 820, 140, 250)
+                new MuseumLoot(1, "Museum Donation Box", MuseumLoot.LootType.DONATION_BOX, 180, 460, 180),
+                new MuseumLoot(2, "Antique Silver Clock", MuseumLoot.LootType.CLOCK, 830, 130, 250)
             )
         ));
 
@@ -462,7 +462,7 @@ public final class MuseumLevel {
     public List<Rectangle> getTables() {
         switch (id) {
             case 0:
-                return Collections.singletonList(r(680, 480, 64, 45));
+                return Collections.singletonList(r(570, 180, 64, 44));
             case 1:
                 return Arrays.asList(r(600, 320, 64, 45), r(880, 320, 64, 45));
             default:
@@ -473,7 +473,7 @@ public final class MuseumLevel {
     public List<Rectangle> getFoliage() {
         switch (id) {
             case 0:
-                return Arrays.asList(r(520, 380, 42, 50), r(860, 490, 42, 50));
+                return Arrays.asList(r(60, 340, 40, 56), r(900, 328, 40, 56));
             case 1:
                 return Arrays.asList(r(440, 200, 42, 50), r(1100, 200, 42, 50));
             default:
@@ -484,7 +484,7 @@ public final class MuseumLevel {
     public List<Rectangle> getFusePanels() {
         switch (id) {
             case 0:
-                return Collections.singletonList(r(944, 430, 20, 36));
+                return Collections.singletonList(r(932, 430, 24, 36));
             case 1:
                 return Collections.singletonList(r(1104, 430, 20, 36));
             default:

@@ -101,6 +101,9 @@ public final class GameWorld {
             cameras.add(new SecurityCamera(data.getName(), data.getX(), data.getY(), data.getFacing(),
                 data.getSweep(), data.getRadius(), data.getSpeed(), data.getDetectionSeconds()));
         }
+        if (!level.getFusePanels().isEmpty()) {
+            fusePanelBounds = new Rectangle(level.getFusePanels().get(0));
+        }
     }
 
     public void update(double dt, Input input) {
@@ -289,7 +292,7 @@ public final class GameWorld {
             deploySmokeBomb();
         }
 
-        boolean covered = hidingIn != null || isCoveredBySmoke() || (isDuckingUnderTable && !isGuardWithinTableDiscoveryRadius());
+        boolean covered = hidingIn != null || isCoveredBySmoke();
         boolean cameraDetecting = false;
         double currentSpottedX = -1;
         double currentSpottedY = -1;

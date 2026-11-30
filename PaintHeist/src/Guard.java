@@ -410,7 +410,8 @@ public final class Guard {
                 }
                 Point waypoint = patrolRoute.get(patrolIndex);
                 moveTo(dt, map, waypoint.x, waypoint.y, patrolSpeed + 4);
-                if (hasReachedGoal(waypoint.x, waypoint.y)) {
+                stateTimer += dt;
+                if (hasReachedGoal(waypoint.x, waypoint.y) || stateTimer >= 5.0) {
                     state = State.PATROL;
                     stateTimer = 0;
                 }
@@ -731,21 +732,21 @@ public final class Guard {
         switch (guardType) {
             case ELITE:
             case SUPERVISOR:
-                base = 205.0;
+                base = 165.0;
                 break;
             case CURATOR:
-                base = 185.0;
+                base = 150.0;
                 break;
             case REGULAR:
             default:
-                base = 175.0;
+                base = 140.0;
                 break;
         }
-        return state == State.CHASE ? (base + 25.0) : base;
+        return state == State.CHASE ? (base + 20.0) : base;
     }
 
     public double getVisionAngleDegrees() {
-        return 68.0;
+        return 56.0;
     }
 
     public double getVisionHalfAngleDegrees() {

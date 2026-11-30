@@ -388,7 +388,10 @@ public final class MuseumMap {
 
     public boolean hasLineOfSight(double x1, double y1, double x2, double y2) {
         Line2D.Double ray = new Line2D.Double(x1, y1, x2, y2);
-        for (Rectangle solid : solids) if (ray.intersects(solid)) return false;
+        for (Rectangle solid : solids) {
+            if (benches.contains(solid)) continue; // Low museum benches do not block overhead line of sight
+            if (ray.intersects(solid)) return false;
+        }
         for (Rectangle statue : statues) if (ray.intersects(statue)) return false;
         for (MovableObject object : movableObjects) if (ray.intersects(object.getBounds())) return false;
         for (InteractiveDoor door : doors) {
@@ -568,7 +571,7 @@ public final class MuseumMap {
             }
             // Decorative rugs
             drawRedRug(g, 180, 115, 80, 110);
-            drawBlueRug(g, 620, 395, 140, 90);
+            drawBlueRug(g, 640, 410, 110, 80);
         } else {
             for (int y = 75; y < mapH - 45; y += 40) {
                 for (int x = 24; x < mapW - 24; x += 40) {
