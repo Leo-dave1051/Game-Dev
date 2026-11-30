@@ -992,7 +992,7 @@ public class GamePanel extends JPanel {
         for (Guard guard : guards) {
             double angle = guard.getFacingAngle();
             double radius = guard.getVisionRadius();
-            double fovDegrees = guard.getVisionAngleDegrees();
+            double fovDegrees = guard.getVisionHalfAngleDegrees();
             Path2D.Double cone = new Path2D.Double();
             cone.moveTo(guard.centerX(), guard.centerY());
             for (int step = 0; step <= 24; step++) {

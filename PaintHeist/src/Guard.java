@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class Guard {
-    public enum State { PATROL, INSPECT, ALERT, CHASE, SEARCH, RETURN, INSPECTING_ART }
+    public enum State { PATROL, SUSPICIOUS, INVESTIGATING, INSPECT, ALERT, CHASE, SEARCH, RETURN, INSPECTING_ART }
 
     public enum DetectionStage {
         UNAWARE,        // 0% - 24%: Calm routine patrol
@@ -142,7 +142,7 @@ public final class Guard {
         double angleDiffDeg = Math.abs(Math.toDegrees(normalizeAngle(angleToPlayer - facingAngle)));
         double visionMaxDist = getVisionRadius();
 
-        boolean inCone = distance <= visionMaxDist && angleDiffDeg <= getVisionAngleDegrees();
+        boolean inCone = distance <= visionMaxDist && angleDiffDeg <= getVisionHalfAngleDegrees();
         boolean nearTouch = distance <= 22; // Thief touching guard from behind
         boolean hasLoS = map.hasLineOfSight(centerX(), centerY(), playerCenterX, playerCenterY);
 
@@ -204,19 +204,23 @@ public final class Guard {
                     searchTimer = 0;
                     setSpeechBubble("HALT! INTRUDER!", new Color(255, 60, 60), 2.2);
                 }
-            } else if (suspicion >= 60.0) {
+            } else if (suspicion >= 65.0) {
                 detectionStage = DetectionStage.INVESTIGATING;
                 goalX = playerX;
                 goalY = playerY;
-                if (state == State.PATROL) {
-                    state = State.INSPECT;
+                if (state == State.PATROL || state == State.SUSPICIOUS) {
+                    state = State.INVESTIGATING;
                     stateTimer = 0;
                     inspectLookAroundTimer = 0;
                     inspectBaseAngle = angleToPlayer;
                     setSpeechBubble("Who's there?!", new Color(255, 160, 40), 1.5);
                 }
-            } else if (suspicion >= 22.0) {
+            } else if (suspicion >= 25.0) {
                 detectionStage = DetectionStage.SUSPICIOUS;
+                if (state == State.PATROL) {
+                    state = State.SUSPICIOUS;
+                    stateTimer = 0;
+                }
                 if (speechBubbleTimer <= 0) {
                     setSpeechBubble("...?", new Color(255, 215, 80), 0.8);
                 }
@@ -331,16 +335,25 @@ public final class Guard {
                     }
                 }
                 break;
+            case SUSPICIOUS:
+                moving = false;
+                stateTimer += dt;
+                if (stateTimer >= 2.0 && !playerVisible) {
+                    state = State.PATROL;
+                    stateTimer = 0;
+                }
+                break;
             case ALERT:
                 moving = false;
                 stateTimer += dt;
                 if (stateTimer >= 0.6) {
-                    state = suspicion >= 95.0 ? State.CHASE : State.INSPECT;
+                    state = suspicion >= 95.0 ? State.CHASE : State.INVESTIGATING;
                     stateTimer = 0;
                 }
                 break;
+            case INVESTIGATING:
             case INSPECT:
-                moveTo(dt, map, goalX, goalY, patrolSpeed + 6);
+                moveTo(dt, map, goalX, goalY, patrolSpeed + 15);
                 stateTimer += dt;
                 if (stateTimer >= 5.0 || hasReachedGoal(goalX, goalY)) {
                     state = State.RETURN;
@@ -348,7 +361,7 @@ public final class Guard {
                 }
                 break;
             case CHASE:
-                double chaseSpeed = guardType == GuardType.ELITE ? 152.0 : 138.0;
+                double chaseSpeed = Math.max(patrolSpeed * 1.3, guardType == GuardType.ELITE ? 120.0 : 95.0);
                 moveTo(dt, map, goalX, goalY, chaseSpeed);
                 break;
             case SEARCH:
@@ -414,7 +427,7 @@ public final class Guard {
         double magnitude = Math.hypot(dx, dy);
         if (magnitude < 0.001) return true;
         double dot = (dx * facingX + dy * facingY) / magnitude;
-        return dot >= Math.cos(Math.toRadians(getVisionAngleDegrees()));
+        return dot >= Math.cos(Math.toRadians(getVisionHalfAngleDegrees()));
     }
 
     private void updatePatrol(double dt, MuseumMap map) {
@@ -669,25 +682,57 @@ public final class Guard {
         return guardType;
     }
 
+    public double getVisionDistance() {
+        return getVisionRadius();
+    }
+
     public double getVisionRadius() {
         double base;
         switch (guardType) {
-            case ELITE: base = 155.0; break;
-            case SUPERVISOR: base = 142.0; break;
-            case CURATOR: base = 128.0; break;
+            case ELITE:
+            case SUPERVISOR:
+                base = 300.0;
+                break;
+            case CURATOR:
+                base = 270.0;
+                break;
             case REGULAR:
-            default: base = 135.0; break;
+            default:
+                base = 250.0;
+                break;
         }
-        return state == State.CHASE ? (base + 20.0) : base;
+        return state == State.CHASE ? (base + 25.0) : base;
     }
 
     public double getVisionAngleDegrees() {
-        switch (guardType) {
-            case ELITE: return 40.0;
-            case SUPERVISOR: return 36.0;
-            case CURATOR: return 30.0;
-            case REGULAR:
-            default: return 35.0;
+        return 100.0;
+    }
+
+    public double getVisionHalfAngleDegrees() {
+        return getVisionAngleDegrees() / 2.0;
+    }
+
+    public double getCurrentSpeed() {
+        if (state == State.CHASE) {
+            return Math.max(patrolSpeed * 1.3, guardType == GuardType.ELITE ? 120.0 : 95.0);
+        }
+        if (state == State.INVESTIGATING || state == State.INSPECT) {
+            return patrolSpeed + 15.0;
+        }
+        return moving ? patrolSpeed : 0.0;
+    }
+
+    public void update(double dt, MuseumMap map, double playerX, double playerY,
+                       boolean sneaking, boolean hidden) {
+        update(dt, map, playerX, playerY, false, false, sneaking, false, 0, 0, 0, false, 0, 0);
+        if (hidden) {
+            playerVisible = false;
+            if (state == State.CHASE) {
+                state = State.SEARCH;
+                searchTimer = 0;
+                searchAnchorX = lastSeenPlayerX;
+                searchAnchorY = lastSeenPlayerY;
+            }
         }
     }
 
