@@ -178,6 +178,9 @@ public final class Guard {
                 }
             }
 
+            double camouflage = map != null ? map.getFoliageCamouflageFactor(playerCenterX, playerCenterY) : 1.0;
+            detectionRate *= camouflage;
+
             // If already chasing, stay at 100%
             if (state == State.CHASE) {
                 suspicion = 100.0;
@@ -724,7 +727,7 @@ public final class Guard {
 
     public void update(double dt, MuseumMap map, double playerX, double playerY,
                        boolean sneaking, boolean hidden) {
-        update(dt, map, playerX, playerY, false, false, sneaking, false, 0, 0, 0, false, 0, 0);
+        update(dt, map, playerX, playerY, hidden, false, sneaking, false, 0, 0, 0, false, 0, 0);
         if (hidden) {
             playerVisible = false;
             if (state == State.CHASE) {

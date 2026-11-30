@@ -76,6 +76,7 @@ public final class GameWorld {
     private boolean hasDistractionDevice;
     private Rectangle fusePanelBounds = new Rectangle(150, 400, 32, 40);
     private double fusePanelCooldown;
+    private boolean isDuckingUnderTable;
 
     private double footstepTimer;
 
@@ -248,6 +249,8 @@ public final class GameWorld {
             showMessage("COLLECTED: " + nearLoot.getName() + " (+$" + nearLoot.getValue() + ")", 2.2);
         } else if (interactPressed && interactFusePanel()) {
             interactPressed = false;
+        } else if (interactPressed && toggleDuckUnderTable()) {
+            interactPressed = false;
         } else {
             if (interactPressed && map.activateNearbySwitch(
                 getPlayerCenterX(), getPlayerCenterY(), switchDisableSeconds)) {
@@ -286,7 +289,7 @@ public final class GameWorld {
             deploySmokeBomb();
         }
 
-        boolean covered = hidingIn != null || isCoveredBySmoke();
+        boolean covered = hidingIn != null || isCoveredBySmoke() || (isDuckingUnderTable && !isGuardWithinTableDiscoveryRadius());
         boolean cameraDetecting = false;
         double currentSpottedX = -1;
         double currentSpottedY = -1;
@@ -416,6 +419,9 @@ public final class GameWorld {
         double dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
         double length = Math.hypot(dx, dy);
         moving = length > 0;
+        if (isDuckingUnderTable && moving) {
+            isDuckingUnderTable = false;
+        }
 
         if (exhausted) {
             exhaustedTimer -= dt;
@@ -943,6 +949,65 @@ public final class GameWorld {
             SoundEffects.play(SoundEffects.Cue.SWITCH);
             showMessage("⚡ SECURITY GRID BYPASSED! Cameras & Lasers offline for 25s!", 3.0);
             return true;
+        }
+        return false;
+    }
+
+    public boolean isPlayerHiding() {
+        return isHidden();
+    }
+
+    public boolean isPlayerDucking() {
+        return isDuckingUnderTable;
+    }
+
+    public boolean isNearTable() {
+        if (map == null) return false;
+        for (Rectangle table : map.getTables()) {
+            if (Point.distance(getPlayerCenterX(), getPlayerCenterY(), table.getCenterX(), table.getCenterY()) <= 65.0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isGuardWithinTableDiscoveryRadius() {
+        for (Guard guard : guards) {
+            double d = Point.distance(guard.centerX(), guard.centerY(), getPlayerCenterX(), getPlayerCenterY());
+            if (d <= 60.0) return true;
+        }
+        return false;
+    }
+
+    public boolean toggleHiding() {
+        if (hidingIn != null) {
+            hidingIn = null;
+            return false;
+        }
+        MuseumMap.HideSpot nearby = findNearbyHideSpot();
+        if (nearby != null) {
+            hidingIn = nearby;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean toggleDuckUnderTable() {
+        if (isDuckingUnderTable) {
+            isDuckingUnderTable = false;
+            return false;
+        }
+        if (map != null) {
+            for (Rectangle table : map.getTables()) {
+                double dist = Point.distance(getPlayerCenterX(), getPlayerCenterY(),
+                    table.getCenterX(), table.getCenterY());
+                if (dist <= 65.0) {
+                    isDuckingUnderTable = true;
+                    SoundEffects.play(SoundEffects.Cue.CLICK);
+                    showMessage("Ducked under table. Guards walking past won't spot you.", 2.2);
+                    return true;
+                }
+            }
         }
         return false;
     }

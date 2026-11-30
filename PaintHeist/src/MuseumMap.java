@@ -26,6 +26,8 @@ public final class MuseumMap {
     private final List<Rectangle> cases = new ArrayList<>();
     private final List<Rectangle> benches = new ArrayList<>();
     private final List<Rectangle> statues = new ArrayList<>();
+    private final List<Rectangle> tables = new ArrayList<>();
+    private final List<Rectangle> foliage = new ArrayList<>();
     private final List<Rectangle> lasers = new ArrayList<>();
     private final List<Rectangle> switches = new ArrayList<>();
     private final List<Rectangle> exits = new ArrayList<>();
@@ -106,6 +108,27 @@ public final class MuseumMap {
     public List<MovableObject> getMovableObjects() { return Collections.unmodifiableList(movableObjects); }
     public List<SecretPassage> getSecretPassages() { return Collections.unmodifiableList(secretPassages); }
     public List<Rectangle> getSwitches() { return Collections.unmodifiableList(switches); }
+    public List<Rectangle> getTables() { return Collections.unmodifiableList(tables); }
+    public List<Rectangle> getFoliage() { return Collections.unmodifiableList(foliage); }
+    public void addStatueForTest(Rectangle r) { statues.add(r); }
+    public void addTableForTest(Rectangle r) { tables.add(r); }
+    public void addFoliageForTest(Rectangle r) { foliage.add(r); }
+
+    public boolean isInFoliage(double x, double y) {
+        for (Rectangle f : foliage) {
+            if (f.contains(x, y)) return true;
+        }
+        return false;
+    }
+
+    public double getFoliageCamouflageFactor(double x, double y) {
+        return isInFoliage(x, y) ? 0.35 : 1.0;
+    }
+
+    public boolean canDetectUnderTable(double guardX, double guardY, double playerX, double playerY) {
+        return Point.distance(guardX, guardY, playerX, playerY) <= 60.0;
+    }
+
     public boolean areSecuritySystemsDisabled() { return securityDisabledSeconds > 0; }
     public boolean hasSecuritySwitches() { return !switches.isEmpty(); }
     public double getSecurityDisabledSeconds() { return securityDisabledSeconds; }
@@ -339,6 +362,7 @@ public final class MuseumMap {
     public boolean hasLineOfSight(double x1, double y1, double x2, double y2) {
         Line2D.Double ray = new Line2D.Double(x1, y1, x2, y2);
         for (Rectangle solid : solids) if (ray.intersects(solid)) return false;
+        for (Rectangle statue : statues) if (ray.intersects(statue)) return false;
         for (MovableObject object : movableObjects) if (ray.intersects(object.getBounds())) return false;
         for (InteractiveDoor door : doors) {
             if (door.isBlockingVision() && ray.intersects(door.getClosedBounds())) return false;

@@ -1425,16 +1425,19 @@ public class GamePanel extends JPanel {
 
     private void drawHideSpot(Graphics2D g, MuseumMap.HideSpot spot, boolean near, boolean occupied) {
         java.awt.Rectangle r = spot.getBounds();
-        g.setColor(new Color(32, 27, 35));
-        g.fillRect(r.x + 3, r.y + 5, r.width, r.height);
-        g.setColor(new Color(87, 56, 45));
-        g.fillRect(r.x, r.y, r.width, r.height);
-        g.setColor(new Color(153, 101, 61));
-        g.fillRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6);
-        g.setColor(new Color(62, 47, 43));
-        g.fillRect(r.x + 7, r.y + 9, r.width - 14, r.height - 15);
-        g.setColor(new Color(218, 176, 106));
-        g.fillRect(r.x + 4, r.y + 5, r.width - 8, 3);
+        MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.45f);
+        if (!MuseumProps.drawProp(g, MuseumProps.PropType.WARDROBE_OAK, r.x, r.y, r.width, r.height)) {
+            g.setColor(new Color(32, 27, 35));
+            g.fillRect(r.x + 3, r.y + 5, r.width, r.height);
+            g.setColor(new Color(87, 56, 45));
+            g.fillRect(r.x, r.y, r.width, r.height);
+            g.setColor(new Color(153, 101, 61));
+            g.fillRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6);
+            g.setColor(new Color(62, 47, 43));
+            g.fillRect(r.x + 7, r.y + 9, r.width - 14, r.height - 15);
+            g.setColor(new Color(218, 176, 106));
+            g.fillRect(r.x + 4, r.y + 5, r.width - 8, 3);
+        }
         g.setColor(occupied ? new Color(119, 232, 160) : near ? GOLD : new Color(95, 83, 74));
         g.drawRect(r.x - 2, r.y - 2, r.width + 4, r.height + 4);
         g.setFont(new Font("Monospaced", Font.BOLD, 8));

@@ -96,6 +96,14 @@ public final class MuseumProps {
         g.setColor(oldColor);
     }
 
+    public static void drawDropShadow(Graphics2D g, int x, int y, int w, int h, float alpha) {
+        int a = Math.max(0, Math.min(255, (int)(alpha * 255)));
+        Color oldColor = g.getColor();
+        g.setColor(new Color(0, 0, 0, a));
+        g.fillRoundRect(x + 2, y + 4, w, h, 6, 6);
+        g.setColor(oldColor);
+    }
+
     public static void drawProp(Graphics2D g, PropType type, int x, int y) {
         BufferedImage sprite = getSprite(type);
         if (sprite != null) {
@@ -103,13 +111,15 @@ public final class MuseumProps {
         }
     }
 
-    public static void drawProp(Graphics2D g, PropType type, int x, int y, int width, int height) {
+    public static boolean drawProp(Graphics2D g, PropType type, int x, int y, int width, int height) {
         BufferedImage sprite = getSprite(type);
         if (sprite != null) {
             Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             g.drawImage(sprite, x, y, width, height, null);
             if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
+            return true;
         }
+        return false;
     }
 }
