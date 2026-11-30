@@ -6666,14 +6666,16 @@ public class GamePanel extends JPanel {
             : (forgeryAccuracyPreview >= 60) ? "⚠ PASSABLE FORGERY" : "✖ FLAWED COUNTERFEIT";
         g.drawString(verdictTitle, vX + 8, vY + 16);
 
-        // 3-Pillar Breakdown Bars
+        // 4-Factor Breakdown Bars
         int colScore = forgeryBreakdownPreview != null ? forgeryBreakdownPreview.getColorScore() : 10;
+        int compScore = forgeryBreakdownPreview != null ? forgeryBreakdownPreview.getCompositionScore() : 10;
         int shpScore = forgeryBreakdownPreview != null ? forgeryBreakdownPreview.getShapeScore() : 10;
-        int posScore = forgeryBreakdownPreview != null ? forgeryBreakdownPreview.getPositionScore() : 10;
+        int covScore = forgeryBreakdownPreview != null ? forgeryBreakdownPreview.getCoverageScore() : 10;
 
-        drawPillarRow(g, "COLOR 35%", colScore, vX + 8, vY + 24, vW - 16);
-        drawPillarRow(g, "SHAPE 35%", shpScore, vX + 8, vY + 42, vW - 16);
-        drawPillarRow(g, "POS   30%", posScore, vX + 8, vY + 60, vW - 16);
+        drawPillarRow(g, "COLOR 30%", colScore, vX + 8, vY + 20, vW - 16);
+        drawPillarRow(g, "COMP  35%", compScore, vX + 8, vY + 34, vW - 16);
+        drawPillarRow(g, "SHAPE 20%", shpScore, vX + 8, vY + 48, vW - 16);
+        drawPillarRow(g, "COVER 15%", covScore, vX + 8, vY + 62, vW - 16);
 
         // --- HEIST BRIEFING & ACTION BUTTONS (Bottom Right: y = 428 to 566) ---
         int rightX = 524, rightY = 428, rightW = 360;

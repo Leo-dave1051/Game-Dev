@@ -655,6 +655,32 @@ public final class Guard {
         }
     }
 
+    public void setState(State state) {
+        this.state = state;
+        this.stateTimer = 0;
+    }
+
+    public void reactToForgeryRank(String rank) {
+        if ("S".equals(rank) || "A".equals(rank)) {
+            String praise = "S".equals(rank)
+                ? "★ Exceptional provenance and glaze!"
+                : "★ Magnificent! A true masterwork!";
+            setSpeechBubble(praise, new Color(70, 240, 130), 3.5);
+            finishArtInspection(true);
+        } else if ("B".equals(rank)) {
+            setSpeechBubble("❓ Hmm... something looks odd here...", new Color(255, 215, 80), 3.5);
+            finishArtInspection(false);
+            this.state = State.SEARCH;
+            this.stateTimer = 0;
+            setSearchTarget(centerX(), centerY());
+        } else {
+            setSpeechBubble("🚨 COUNTERFEIT! THIS IS A FAKE!!", new Color(255, 80, 80), 4.0);
+            finishArtInspection(false);
+            this.state = State.CHASE;
+            this.suspicion = 100.0;
+        }
+    }
+
     public void setSpeechBubble(String text, Color color, double duration) {
         this.speechBubbleText = text;
         this.speechBubbleColor = color;
