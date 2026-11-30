@@ -438,7 +438,7 @@ public final class MuseumLevel {
         switch (id) {
             case 0:
                 return Collections.singletonList(
-                    new CameraData("Vault Security Camera", 910, 85, 200, 70, 350, 0.7, 0.9));
+                    new CameraData("Vault Security Camera", 910, 85, 135, 35, 350, 0.7, 0.9));
             case 1:
                 return Collections.singletonList(
                     new CameraData("Grand Hall Camera", 470, 96, 90, 50, 235, 0.72, 0.95));

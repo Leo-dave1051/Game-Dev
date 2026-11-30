@@ -22,14 +22,15 @@ public class TestHidingMechanics {
 
         // 2. WARDROBE: Full 100% concealment
         // Position player at wardrobe spot
-        world.setPlayerPositionForTest(220, 380);
+        Rectangle hideBounds = map.getHideSpots().get(0).getBounds();
+        world.setPlayerPositionForTest(hideBounds.x + 10, hideBounds.y + 10);
         boolean wardrobeHide = world.toggleHiding();
         if (!wardrobeHide || !world.isPlayerHiding()) {
             throw new AssertionError("Player should be able to hide inside wardrobe!");
         }
         
         // Guard placed right next to wardrobe cannot see player
-        Guard guardNear = new Guard("Guard Patrol", Guard.GuardType.REGULAR, 260, 380, 70);
+        Guard guardNear = new Guard("Guard Patrol", Guard.GuardType.REGULAR, hideBounds.x + 40, hideBounds.y, 70);
         guardNear.setFacingDirection(Math.PI); // Facing left toward wardrobe
         guardNear.update(0.1, map, world.getPlayerCenterX(), world.getPlayerCenterY(), false, world.isPlayerHiding());
         

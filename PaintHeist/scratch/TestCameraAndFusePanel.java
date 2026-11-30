@@ -30,9 +30,9 @@ public class TestCameraAndFusePanel {
         System.out.println("  [PASS] Camera sweeps continuously across sector!");
 
         // 2. Detection & Suspicion Buildup
-        // Aim camera directly down (90 deg) in clear space at (50, 200) and place player at (50, 320) - 120px away
-        SecurityCamera staticCam = new SecurityCamera("Static Test Cam", 50, 200, 90, 0, 350, 0, 1.0);
-        double targetX = 50, targetY = 320;
+        // Aim camera directly down (90 deg) in clear space at (50, 120) and place player at (50, 220) - 100px away
+        SecurityCamera staticCam = new SecurityCamera("Static Test Cam", 50, 120, 90, 0, 350, 0, 1.0);
+        double targetX = 50, targetY = 220;
 
         // Initially no detection
         staticCam.update(0.01, map, targetX, targetY, false, false);
@@ -50,11 +50,9 @@ public class TestCameraAndFusePanel {
         System.out.println("  [PASS] Camera triggered alarm detection at 100% suspicion!");
 
         // 3. Wall occlusion test
-        // Add a wall directly between camera (200, 200) and player (200, 350)
-        SecurityCamera blockedCam = new SecurityCamera("Blocked Cam", 200, 200, 90, 0, 350, 0, 1.0);
-        // Level 0 has wall at y=460, let's test camera placed at (100, 400) and target at (100, 500)
-        SecurityCamera wallCam = new SecurityCamera("Wall Cam", 100, 400, 90, 0, 350, 0, 1.0);
-        wallCam.update(0.5, map, 100, 500, false, false); // Blocked by wall at y=460
+        // Level 0 has wall at y=310, test camera placed at (50, 200) and target at (50, 380) across wall
+        SecurityCamera wallCam = new SecurityCamera("Wall Cam", 50, 200, 90, 0, 350, 0, 1.0);
+        wallCam.update(0.5, map, 50, 380, false, false); // Blocked by wall at y=310
         if (wallCam.getDetectionProgress() > 0) {
             throw new AssertionError("Camera should not detect through solid wall!");
         }
