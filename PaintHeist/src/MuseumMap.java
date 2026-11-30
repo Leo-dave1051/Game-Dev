@@ -125,6 +125,11 @@ public final class MuseumMap {
         for (InteractiveDoor door : doors) door.update(dt, false);
     }
 
+    public void disableSecurity(double durationSeconds) {
+        this.securityDisabledSeconds = durationSeconds;
+        for (LaserBarrier barrier : laserBarriers) barrier.update(0, true);
+    }
+
     public boolean activateNearbySwitch(double x, double y) {
         return activateNearbySwitch(x, y, 12);
     }

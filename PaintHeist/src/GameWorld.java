@@ -74,6 +74,8 @@ public final class GameWorld {
     private boolean hasLockpickKit;
     private boolean hasQuickDrawBrush;
     private boolean hasDistractionDevice;
+    private Rectangle fusePanelBounds = new Rectangle(150, 400, 32, 40);
+    private double fusePanelCooldown;
 
     private double footstepTimer;
 
@@ -104,6 +106,7 @@ public final class GameWorld {
         if (gameOver || won) return;
         dt = Math.min(dt, 0.05);
         elapsed += dt;
+        fusePanelCooldown = Math.max(0, fusePanelCooldown - dt);
         timeLeft = Math.max(0, missionSeconds - (int) elapsed);
         if (timeLeft == 0) {
             gameOver = true;
@@ -243,6 +246,8 @@ public final class GameWorld {
             interactPressed = false;
             SoundEffects.play(SoundEffects.Cue.CLICK);
             showMessage("COLLECTED: " + nearLoot.getName() + " (+$" + nearLoot.getValue() + ")", 2.2);
+        } else if (interactPressed && interactFusePanel()) {
+            interactPressed = false;
         } else {
             if (interactPressed && map.activateNearbySwitch(
                 getPlayerCenterX(), getPlayerCenterY(), switchDisableSeconds)) {
@@ -903,6 +908,43 @@ public final class GameWorld {
 
     private Rectangle playerBounds() {
         return new Rectangle((int) Math.round(playerX), (int) Math.round(playerY), PLAYER_WIDTH, PLAYER_HEIGHT);
+    }
+
+    public boolean isSecurityGridDisabled() {
+        return map != null && map.areSecuritySystemsDisabled();
+    }
+
+    public double getSecurityDisabledRemainingTime() {
+        return map != null ? map.getSecurityDisabledSeconds() : 0.0;
+    }
+
+    public double getFusePanelRemainingCooldown() {
+        return fusePanelCooldown;
+    }
+
+    public Rectangle getFusePanelBounds() {
+        return fusePanelBounds;
+    }
+
+    public void setPlayerPositionForTest(double x, double y) {
+        this.playerX = x;
+        this.playerY = y;
+    }
+
+    public boolean interactFusePanel() {
+        double dist = Point.distance(getPlayerCenterX(), getPlayerCenterY(),
+            fusePanelBounds.getCenterX(), fusePanelBounds.getCenterY());
+        if (dist <= 48.0 && fusePanelCooldown <= 0) {
+            if (map != null) {
+                map.disableSecurity(25.0);
+            }
+            fusePanelCooldown = 35.0;
+            makeNoise(95, 0.4);
+            SoundEffects.play(SoundEffects.Cue.SWITCH);
+            showMessage("⚡ SECURITY GRID BYPASSED! Cameras & Lasers offline for 25s!", 3.0);
+            return true;
+        }
+        return false;
     }
 
     public static final class Input {

@@ -45,7 +45,7 @@ public final class SecurityCamera {
         double dot = distance < 0.001 ? 1
             : (targetDx * Math.cos(angle) + targetDy * Math.sin(angle)) / distance;
         boolean visible = !hidden && !securityDisabled && distance <= radius
-            && dot >= Math.cos(Math.toRadians(34))
+            && dot >= Math.cos(Math.toRadians(45))
             && map.hasLineOfSight(x, y, targetX, targetY);
         if (hidden || securityDisabled) {
             exposureSeconds = 0;
@@ -75,6 +75,7 @@ public final class SecurityCamera {
     public double getRadius() { return radius; }
     public String getName() { return name; }
     public boolean isDetecting() { return detecting; }
+    public boolean isAlarmTriggered() { return detecting; }
     public boolean isTracking() { return exposureSeconds > 0; }
     public boolean hasNewDetection() { return newDetection; }
     public double getDetectionProgress() { return exposureSeconds / detectionSeconds; }
