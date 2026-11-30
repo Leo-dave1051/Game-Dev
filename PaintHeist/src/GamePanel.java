@@ -107,6 +107,7 @@ public class GamePanel extends JPanel {
     private static final int WALK_ACTION = 1;
     private static final int RUN_ACTION = 2;
     private static final int SNEAK_ACTION = 3;
+    private static final int[] PREVIEW_DIR_TO_SPRITE_ROW = {0, 3, 1, 2};
     private static final int VICTORY_NEXT_Y = 335;
     private static final int VICTORY_REPLAY_Y = 395;
     private static final int VICTORY_SELECT_Y = 455;
@@ -470,6 +471,18 @@ public class GamePanel extends JPanel {
         } else if (code == KeyEvent.VK_G || code == KeyEvent.VK_1) {
             if (screen == Screen.PLAYING && world != null) {
                 world.deploySmokeBomb();
+            }
+        } else if (code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) {
+            if (screen == Screen.CUSTOMIZE) {
+                customizePreviewDirection = (customizePreviewDirection + 3) % 4;
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+            }
+        } else if (code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) {
+            if (screen == Screen.CUSTOMIZE) {
+                customizePreviewDirection = (customizePreviewDirection + 1) % 4;
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
             }
         } else if (code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) {
             if (screen == Screen.CURATOR_INSPECTION) {
@@ -3542,12 +3555,13 @@ public class GamePanel extends JPanel {
         // Animated character in the mirror
         if (playerSpriteFrames != null && playerSpriteFrames.length > 0 && playerSpriteFrames[0].length > 0) {
             int frame = (int) (animationFrame / 7 % SPRITE_STRIP_FRAME_COUNT);
-            int actionRow = ACTION_ROW_START[WALK_ACTION] + customizePreviewDirection;
+            int previewDirRow = PREVIEW_DIR_TO_SPRITE_ROW[customizePreviewDirection];
+            int actionRow = ACTION_ROW_START[WALK_ACTION] + previewDirRow;
             BufferedImage frameImg = getTintedPlayerFrame(playerSpriteFrames[actionRow][frame], selectedOutfit);
             Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             g.drawImage(frameImg, mx + 68, (int)(my + 34 + bob), 110, 146, null);
-            drawPlayerAccessory(g, mx + 68, (int)(my + 34 + bob), 110, 146, selectedAccessory, customizePreviewDirection);
+            drawPlayerAccessory(g, mx + 68, (int)(my + 34 + bob), 110, 146, selectedAccessory, previewDirRow);
             if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
         }
 
@@ -5145,70 +5159,302 @@ public class GamePanel extends JPanel {
 
     private void drawPlayerAccessory(Graphics2D g, int x, int y, int width, int height, int accessoryIndex, int dirRow) {
         if (accessoryIndex <= 0) return;
-        // dirRow: 0 = down, 1 = up, 2 = left, 3 = right
-        int headX = x + width / 2;
-        int headY = y + 16;
+
+        double sx = (double) width;
+        double sy = (double) height;
+
+        // Exact measured feature anchors on thief sprite
+        double eyeY = y + sy * 0.410;
+        double centerX = x + sx * 0.500;
+
+        Object oldAA = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
         switch (accessoryIndex) {
             case 1 -> { // Burglar Mask
-                if (dirRow != 1) {
-                    g.setColor(new Color(20, 20, 25));
-                    int mx = dirRow == 2 ? headX - 10 : dirRow == 3 ? headX - 4 : headX - 8;
-                    g.fillRoundRect(mx, headY + 2, 14, 5, 2, 2);
-                    g.setColor(Color.WHITE);
-                    if (dirRow == 0) {
-                        g.fillRect(mx + 2, headY + 3, 2, 2);
-                        g.fillRect(mx + 8, headY + 3, 2, 2);
-                    } else if (dirRow == 2) {
-                        g.fillRect(mx + 2, headY + 3, 2, 2);
-                    } else {
-                        g.fillRect(mx + 8, headY + 3, 2, 2);
-                    }
+                g.setColor(new Color(18, 16, 24));
+                if (dirRow == 0) { // Front view
+                    int mw = (int) Math.round(sx * 0.54);
+                    int mh = (int) Math.round(sy * 0.11);
+                    int mx = (int) Math.round(x + sx * 0.23);
+                    int my = (int) Math.round(eyeY - mh * 0.52);
+
+                    // Main bandit mask shape
+                    g.fillRoundRect(mx, my, mw, mh, (int)(mh * 0.6), (int)(mh * 0.6));
+                    g.setColor(new Color(10, 8, 14));
+                    g.drawRoundRect(mx, my, mw, mh, (int)(mh * 0.6), (int)(mh * 0.6));
+
+                    // Stylized white bandit eye slits
+                    int eyeW = (int) Math.round(sx * 0.09);
+                    int eyeH = (int) Math.round(sy * 0.065);
+                    int leftEyeX = (int) Math.round(x + sx * 0.355 - eyeW * 0.5);
+                    int rightEyeX = (int) Math.round(x + sx * 0.673 - eyeW * 0.5);
+                    int eyeCutY = (int) Math.round(eyeY - eyeH * 0.5);
+
+                    g.setColor(new Color(255, 255, 255, 240));
+                    g.fillRoundRect(leftEyeX, eyeCutY, eyeW, eyeH, 3, 3);
+                    g.fillRoundRect(rightEyeX, eyeCutY, eyeW, eyeH, 3, 3);
+
+                    // Inner pupil
+                    g.setColor(new Color(25, 25, 35));
+                    g.fillOval(leftEyeX + eyeW / 2 - 1, eyeCutY + 1, (int) Math.max(2, sx * 0.025), eyeH - 2);
+                    g.fillOval(rightEyeX + eyeW / 2 - 1, eyeCutY + 1, (int) Math.max(2, sx * 0.025), eyeH - 2);
+                } else if (dirRow == 2) { // Left Profile (eye at 0.220)
+                    int mw = (int) Math.round(sx * 0.25);
+                    int mh = (int) Math.round(sy * 0.11);
+                    int mx = (int) Math.round(x + sx * 0.12);
+                    int my = (int) Math.round(eyeY - mh * 0.52);
+                    g.fillRoundRect(mx, my, mw, mh, (int)(mh * 0.6), (int)(mh * 0.6));
+                    g.setColor(new Color(10, 8, 14));
+                    g.drawRoundRect(mx, my, mw, mh, (int)(mh * 0.6), (int)(mh * 0.6));
+
+                    int eyeW = (int) Math.round(sx * 0.08);
+                    int eyeH = (int) Math.round(sy * 0.065);
+                    int ex = (int) Math.round(x + sx * 0.220 - eyeW * 0.5);
+                    int ey = (int) Math.round(eyeY - eyeH * 0.5);
+                    g.setColor(new Color(255, 255, 255, 240));
+                    g.fillRoundRect(ex, ey, eyeW, eyeH, 3, 3);
+                    g.setColor(new Color(25, 25, 35));
+                    g.fillOval(ex + eyeW / 2 - 1, ey + 1, (int) Math.max(2, sx * 0.025), eyeH - 2);
+
+                    // Strap going into hair
+                    g.setColor(new Color(18, 16, 24));
+                    g.fillRect(mx + mw - 2, (int) eyeY - 2, (int)(sx * 0.16), (int) Math.max(2, sy * 0.02));
+                } else if (dirRow == 3) { // Right Profile (eye at 0.655)
+                    int mw = (int) Math.round(sx * 0.25);
+                    int mh = (int) Math.round(sy * 0.11);
+                    int mx = (int) Math.round(x + sx * 0.53);
+                    int my = (int) Math.round(eyeY - mh * 0.52);
+                    g.fillRoundRect(mx, my, mw, mh, (int)(mh * 0.6), (int)(mh * 0.6));
+                    g.setColor(new Color(10, 8, 14));
+                    g.drawRoundRect(mx, my, mw, mh, (int)(mh * 0.6), (int)(mh * 0.6));
+
+                    int eyeW = (int) Math.round(sx * 0.08);
+                    int eyeH = (int) Math.round(sy * 0.065);
+                    int ex = (int) Math.round(x + sx * 0.655 - eyeW * 0.5);
+                    int ey = (int) Math.round(eyeY - eyeH * 0.5);
+                    g.setColor(new Color(255, 255, 255, 240));
+                    g.fillRoundRect(ex, ey, eyeW, eyeH, 3, 3);
+                    g.setColor(new Color(25, 25, 35));
+                    g.fillOval(ex + eyeW / 2 - 1, ey + 1, (int) Math.max(2, sx * 0.025), eyeH - 2);
+
+                    // Strap going into hair
+                    g.setColor(new Color(18, 16, 24));
+                    g.fillRect((int)(mx - sx * 0.15), (int) eyeY - 2, (int)(sx * 0.16), (int) Math.max(2, sy * 0.02));
+                } else if (dirRow == 1) { // Back view
+                    int sw = (int) Math.round(sx * 0.40);
+                    int sh = (int) Math.max(2, Math.round(sy * 0.035));
+                    int sxPos = (int) Math.round(centerX - sw * 0.5);
+                    int syPos = (int) Math.round(eyeY - sh * 0.5);
+                    g.fillRect(sxPos, syPos, sw, sh);
+                    g.setColor(new Color(10, 8, 14));
+                    g.drawRect(sxPos, syPos, sw, sh);
+                    g.setColor(new Color(18, 16, 24));
+                    g.fillOval((int)(centerX - 3), syPos - 2, 6, sh + 4);
                 }
             }
             case 2 -> { // Gold Monocle
-                if (dirRow == 0 || dirRow == 3) {
-                    int ex = dirRow == 0 ? headX + 3 : headX + 2;
-                    g.setColor(new Color(255, 215, 0));
-                    g.drawOval(ex, headY + 2, 5, 5);
-                    g.setColor(new Color(180, 230, 255, 180));
-                    g.fillOval(ex + 1, headY + 3, 3, 3);
-                    g.setColor(new Color(255, 215, 0));
-                    g.drawLine(ex + 4, headY + 6, ex + 5, headY + 14);
+                if (dirRow == 0) { // Front view (viewer's right eye at 0.673)
+                    int md = (int) Math.round(sx * 0.15);
+                    int mx = (int) Math.round(x + sx * 0.673 - md * 0.5);
+                    int my = (int) Math.round(eyeY - md * 0.5);
+
+                    // Translucent glass lens
+                    g.setColor(new Color(165, 230, 255, 110));
+                    g.fillOval(mx, my, md, md);
+                    // Lens glint
+                    g.setColor(new Color(255, 255, 255, 220));
+                    g.drawLine(mx + 3, my + 3, mx + md / 2, my + 3);
+                    g.drawLine(mx + 3, my + 4, mx + 3, my + md / 2);
+
+                    // Polished gold rim
+                    g.setColor(new Color(255, 215, 60));
+                    g.setStroke(new BasicStroke((float) Math.max(1.2, sx * 0.016)));
+                    g.drawOval(mx, my, md, md);
+
+                    // Chain curving down to collar
+                    g.setColor(new Color(230, 185, 45));
+                    int startX = mx + md;
+                    int startY = my + md / 2;
+                    int endX = (int) Math.round(x + sx * 0.62);
+                    int endY = (int) Math.round(y + sy * 0.54);
+                    g.drawLine(startX, startY, startX + 2, startY + (endY - startY) / 2);
+                    g.drawLine(startX + 2, startY + (endY - startY) / 2, endX, endY);
+                } else if (dirRow == 3) { // Right profile view (eye at 0.655)
+                    int md = (int) Math.round(sx * 0.14);
+                    int mx = (int) Math.round(x + sx * 0.655 - md * 0.5);
+                    int my = (int) Math.round(eyeY - md * 0.5);
+                    g.setColor(new Color(165, 230, 255, 110));
+                    g.fillOval(mx, my, md, md);
+                    g.setColor(new Color(255, 255, 255, 220));
+                    g.drawLine(mx + 2, my + 2, mx + md / 2, my + 2);
+                    g.setColor(new Color(255, 215, 60));
+                    g.setStroke(new BasicStroke((float) Math.max(1.2, sx * 0.016)));
+                    g.drawOval(mx, my, md, md);
+
+                    g.setColor(new Color(230, 185, 45));
+                    g.drawLine(mx + md, my + md / 2, (int)(x + sx * 0.64), (int)(y + sy * 0.54));
                 }
             }
-            case 3 -> { // Velvet Beret
-                int bx = headX - 9;
-                int by = headY - 8;
-                g.setColor(new Color(160, 30, 50));
-                g.fillOval(bx, by, 18, 7);
-                g.setColor(new Color(220, 50, 70));
-                g.fillOval(bx + 3, by, 12, 4);
-                g.setColor(new Color(255, 215, 0));
-                g.fillRect(bx + 8, by - 2, 2, 2);
+            case 3 -> { // Velvet Beret (brooch & golden trim on beret)
+                double bx = dirRow == 2 ? x + sx * 0.28 : dirRow == 3 ? x + sx * 0.62 : x + sx * 0.36;
+                double by = y + sy * 0.21;
+                int pw = (int) Math.round(sx * 0.11);
+                int ph = (int) Math.round(sy * 0.09);
+
+                // Velvet plumage cockade
+                g.setColor(new Color(175, 25, 45));
+                g.fillOval((int)(bx - pw * 0.4), (int)(by - ph * 0.7), (int)(pw * 0.8), (int)(ph * 1.3));
+                g.setColor(new Color(235, 55, 75));
+                g.fillOval((int)(bx - pw * 0.2), (int)(by - ph * 0.5), (int)(pw * 0.5), (int)(ph * 0.9));
+
+                // Polished gold rosette brooch
+                g.setColor(new Color(255, 220, 75));
+                g.fillOval((int)(bx - pw * 0.35), (int)(by - pw * 0.35), (int)(pw * 0.7), (int)(pw * 0.7));
+                g.setColor(new Color(145, 105, 30));
+                g.drawOval((int)(bx - pw * 0.35), (int)(by - pw * 0.35), (int)(pw * 0.7), (int)(pw * 0.7));
+
+                // Sparkling diamond center
+                g.setColor(Color.WHITE);
+                g.fillOval((int)(bx - pw * 0.12), (int)(by - pw * 0.12), (int) Math.max(2, pw * 0.24), (int) Math.max(2, pw * 0.24));
+
+                // Fine golden atelier piping along beret brim
+                g.setColor(new Color(255, 215, 60, 190));
+                g.setStroke(new BasicStroke((float) Math.max(1.0, sx * 0.015)));
+                if (dirRow == 0) {
+                    int rimY = (int) Math.round(y + sy * 0.31);
+                    int rimW = (int) Math.round(sx * 0.46);
+                    g.drawArc((int)(centerX - rimW * 0.5), rimY - 4, rimW, 10, 0, 180);
+                } else if (dirRow == 2) {
+                    int rimW = (int) Math.round(sx * 0.38);
+                    g.drawArc((int)(x + sx * 0.18), (int)(y + sy * 0.30), rimW, 10, 0, 180);
+                } else if (dirRow == 3) {
+                    int rimW = (int) Math.round(sx * 0.38);
+                    g.drawArc((int)(x + sx * 0.44), (int)(y + sy * 0.30), rimW, 10, 0, 180);
+                } else if (dirRow == 1) {
+                    int rimW = (int) Math.round(sx * 0.44);
+                    g.drawArc((int)(centerX - rimW * 0.5), (int)(y + sy * 0.29), rimW, 10, 0, 180);
+                }
             }
             case 4 -> { // Tactical Visor
-                if (dirRow != 1) {
-                    int vx = dirRow == 2 ? headX - 10 : dirRow == 3 ? headX - 4 : headX - 8;
-                    g.setColor(new Color(40, 45, 50));
-                    g.fillRect(vx - 1, headY + 1, 16, 5);
-                    g.setColor(new Color(0, 255, 210));
-                    g.fillRect(vx, headY + 2, 14, 3);
-                    g.setColor(new Color(200, 255, 250));
-                    g.drawLine(vx + 2, headY + 3, vx + 10, headY + 3);
+                int vh = (int) Math.round(sy * 0.08);
+                int vy = (int) Math.round(eyeY - vh * 0.5);
+
+                if (dirRow == 0) { // Front view
+                    int vw = (int) Math.round(sx * 0.56);
+                    int vx = (int) Math.round(x + sx * 0.22);
+
+                    // Dark titanium frame
+                    g.setColor(new Color(25, 30, 40));
+                    g.fillRoundRect(vx - 2, vy - 2, vw + 4, vh + 4, 3, 3);
+
+                    // Glowing cyan holographic visor
+                    g.setColor(new Color(0, 245, 220, 215));
+                    g.fillRoundRect(vx, vy, vw, vh, 2, 2);
+
+                    // Specular highlight
+                    g.setColor(new Color(220, 255, 250, 240));
+                    g.drawLine(vx + 3, vy + 1, vx + vw - 4, vy + 1);
+
+                    // HUD reticle line
+                    g.setColor(new Color(255, 255, 255, 210));
+                    g.drawLine((int)centerX - 4, vy + vh / 2, (int)centerX + 4, vy + vh / 2);
+
+                    // LED nodes
+                    g.setColor(new Color(60, 255, 120));
+                    g.fillRect(vx - 1, vy + 2, 2, 2);
+                    g.fillRect(vx + vw - 1, vy + 2, 2, 2);
+                } else if (dirRow == 2) { // Left profile (eye at 0.220)
+                    int vw = (int) Math.round(sx * 0.26);
+                    int vx = (int) Math.round(x + sx * 0.12);
+                    g.setColor(new Color(25, 30, 40));
+                    g.fillRoundRect(vx - 2, vy - 2, vw + 4, vh + 4, 3, 3);
+                    g.setColor(new Color(0, 245, 220, 215));
+                    g.fillRoundRect(vx, vy, vw, vh, 2, 2);
+                    g.setColor(new Color(220, 255, 250, 240));
+                    g.drawLine(vx + 2, vy + 1, vx + vw - 3, vy + 1);
+                    g.setColor(new Color(60, 255, 120));
+                    g.fillRect(vx + vw, vy + 2, 2, 2);
+                } else if (dirRow == 3) { // Right profile (eye at 0.655)
+                    int vw = (int) Math.round(sx * 0.26);
+                    int vx = (int) Math.round(x + sx * 0.52);
+                    g.setColor(new Color(25, 30, 40));
+                    g.fillRoundRect(vx - 2, vy - 2, vw + 4, vh + 4, 3, 3);
+                    g.setColor(new Color(0, 245, 220, 215));
+                    g.fillRoundRect(vx, vy, vw, vh, 2, 2);
+                    g.setColor(new Color(220, 255, 250, 240));
+                    g.drawLine(vx + 2, vy + 1, vx + vw - 3, vy + 1);
+                    g.setColor(new Color(60, 255, 120));
+                    g.fillRect(vx - 2, vy + 2, 2, 2);
+                } else if (dirRow == 1) { // Back view
+                    int vw = (int) Math.round(sx * 0.44);
+                    int vx = (int) Math.round(centerX - vw * 0.5);
+                    g.setColor(new Color(25, 30, 40));
+                    g.fillRect(vx, vy + 1, vw, (int) Math.max(2, vh * 0.45));
+                    g.setColor(new Color(0, 235, 215));
+                    g.fillRect((int)centerX - 3, vy, 6, (int)(vh * 0.65));
                 }
             }
             case 5 -> { // Canvas Satchel
-                g.setColor(new Color(110, 75, 45));
-                g.setStroke(new BasicStroke(2.0f));
-                g.drawLine(headX - 6, headY + 8, headX + 6, headY + 22);
-                g.setStroke(new BasicStroke(1.0f));
-                g.setColor(new Color(145, 95, 55));
-                int sx = dirRow == 2 ? headX - 10 : headX + 2;
-                g.fillRoundRect(sx, headY + 18, 10, 9, 2, 2);
-                g.setColor(new Color(255, 215, 0));
-                g.fillRect(sx + 3, headY + 20, 4, 3);
+                g.setColor(new Color(90, 58, 32));
+                g.setStroke(new BasicStroke((float) Math.max(1.5, sx * 0.022)));
+
+                if (dirRow == 0) { // Front view
+                    int sx1 = (int) Math.round(x + sx * 0.36);
+                    int sy1 = (int) Math.round(y + sy * 0.46);
+                    int sx2 = (int) Math.round(x + sx * 0.68);
+                    int sy2 = (int) Math.round(y + sy * 0.66);
+                    g.drawLine(sx1, sy1, sx2, sy2);
+                    g.setStroke(new BasicStroke(1.0f));
+
+                    int pw = (int) Math.round(sx * 0.20);
+                    int ph = (int) Math.round(sy * 0.16);
+                    int px = (int) Math.round(x + sx * 0.62);
+                    int py = (int) Math.round(y + sy * 0.60);
+                    g.setColor(new Color(130, 85, 45));
+                    g.fillRoundRect(px, py, pw, ph, 4, 4);
+                    g.setColor(new Color(85, 50, 25));
+                    g.drawRoundRect(px, py, pw, ph, 4, 4);
+                    g.setColor(new Color(105, 68, 35));
+                    g.fillRect(px, py, pw, (int)(ph * 0.55));
+                    g.setColor(new Color(255, 215, 60));
+                    g.fillRect((int)(px + pw * 0.5 - 2), (int)(py + ph * 0.45), 5, 4);
+                } else if (dirRow == 2) { // Left profile
+                    int pw = (int) Math.round(sx * 0.18);
+                    int ph = (int) Math.round(sy * 0.15);
+                    int px = (int) Math.round(x + sx * 0.58);
+                    int py = (int) Math.round(y + sy * 0.58);
+                    g.setColor(new Color(130, 85, 45));
+                    g.fillRoundRect(px, py, pw, ph, 4, 4);
+                    g.setColor(new Color(85, 50, 25));
+                    g.drawRoundRect(px, py, pw, ph, 4, 4);
+                    g.setColor(new Color(255, 215, 60));
+                    g.fillRect((int)(px + pw * 0.5 - 2), (int)(py + ph * 0.45), 4, 3);
+                } else if (dirRow == 3) { // Right profile
+                    int pw = (int) Math.round(sx * 0.18);
+                    int ph = (int) Math.round(sy * 0.15);
+                    int px = (int) Math.round(x + sx * 0.22);
+                    int py = (int) Math.round(y + sy * 0.58);
+                    g.setColor(new Color(130, 85, 45));
+                    g.fillRoundRect(px, py, pw, ph, 4, 4);
+                    g.setColor(new Color(85, 50, 25));
+                    g.drawRoundRect(px, py, pw, ph, 4, 4);
+                    g.setColor(new Color(255, 215, 60));
+                    g.fillRect((int)(px + pw * 0.5 - 2), (int)(py + ph * 0.45), 4, 3);
+                } else if (dirRow == 1) { // Back view
+                    int pw = (int) Math.round(sx * 0.20);
+                    int ph = (int) Math.round(sy * 0.16);
+                    int px = (int) Math.round(x + sx * 0.58);
+                    int py = (int) Math.round(y + sy * 0.58);
+                    g.setColor(new Color(120, 78, 40));
+                    g.fillRoundRect(px, py, pw, ph, 4, 4);
+                    g.setColor(new Color(75, 45, 22));
+                    g.drawRoundRect(px, py, pw, ph, 4, 4);
+                }
             }
         }
+        g.setStroke(new BasicStroke(1.0f));
+        if (oldAA != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldAA);
     }
 
     private void drawImageButton(Graphics2D g, BufferedImage sprite, Rectangle bounds, String fallbackLabel, boolean highlighted) {
