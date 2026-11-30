@@ -890,7 +890,7 @@ public class GamePanel extends JPanel {
             Graphics2D bgG = (Graphics2D) graphics.create();
             bgG.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             bgG.drawImage(uiAssets.menuBg, drawX, drawY, drawW, drawH, null);
-            bgG.setColor(new Color(8, 10, 15, screen == Screen.MENU ? 85 : 180));
+            bgG.setColor(new Color(8, 10, 15, screen == Screen.MENU ? 85 : 125));
             bgG.fillRect(0, 0, panelW, panelH);
             bgG.dispose();
         }
@@ -3813,13 +3813,32 @@ public class GamePanel extends JPanel {
 
     private void drawSettings(Graphics2D g) {
         drawBackdrop(g);
-        g.setFont(new Font("Monospaced", Font.BOLD, 26));
-        g.setColor(new Color(255, 220, 144));
-        drawCentered(g, "SETTINGS & CONTROLS", WIDTH / 2, 54);
-        g.setFont(new Font("Monospaced", Font.PLAIN, 11));
-        g.setColor(new Color(195, 185, 205));
-        drawCentered(g, "Click any option below to toggle audio, display, and stealth preferences.", WIDTH / 2, 72);
 
+        // Header Plaque
+        int hw = 580, hh = 50;
+        int hx = (WIDTH - hw) / 2, hy = 32;
+        g.setPaint(new GradientPaint(hx, hy, new Color(26, 22, 34, 220), hx, hy + hh, new Color(16, 13, 22, 235)));
+        g.fillRoundRect(hx, hy, hw, hh, 8, 8);
+        g.setColor(new Color(110, 88, 55));
+        g.drawRoundRect(hx, hy, hw, hh, 8, 8);
+        g.setColor(new Color(210, 170, 95));
+        g.drawRoundRect(hx + 3, hy + 3, hw - 6, hh - 6, 6, 6);
+
+        // Corner decorative rivets
+        g.setColor(new Color(255, 220, 130));
+        g.fillRect(hx + 6, hy + 6, 4, 4);
+        g.fillRect(hx + hw - 10, hy + 6, 4, 4);
+        g.fillRect(hx + 6, hy + hh - 10, 4, 4);
+        g.fillRect(hx + hw - 10, hy + hh - 10, 4, 4);
+
+        g.setFont(new Font("Monospaced", Font.BOLD, 22));
+        g.setColor(new Color(255, 230, 145));
+        drawCentered(g, "SETTINGS & CONTROLS", WIDTH / 2, hy + 24);
+        g.setFont(new Font("Monospaced", Font.PLAIN, 10));
+        g.setColor(new Color(205, 195, 215));
+        drawCentered(g, "Click any option below to toggle audio, display, and stealth preferences.", WIDTH / 2, hy + 41);
+
+        String[] icons = { "♫", "⛶", "☼", "👁", "✦" };
         String[] labels = {
             "SOUND EFFECTS", "DISPLAY MODE", "GALLERY LIGHTING", "VISION CONES", "ACTION PROMPTS"
         };
@@ -3849,91 +3868,122 @@ public class GamePanel extends JPanel {
             Rectangle row = settingsRowBounds(i);
             boolean hovered = hoverX >= 0 && hoverY >= 0 && row.contains(hoverX, hoverY);
 
-            g.setColor(hovered ? new Color(42, 36, 48) : new Color(26, 24, 32));
+            // Card background gradient
+            g.setPaint(hovered
+                ? new GradientPaint(row.x, row.y, new Color(44, 35, 58, 240), row.x, row.y + row.height, new Color(26, 20, 36, 250))
+                : new GradientPaint(row.x, row.y, new Color(28, 23, 36, 215), row.x, row.y + row.height, new Color(16, 13, 22, 235)));
             g.fillRoundRect(row.x, row.y, row.width, row.height, 8, 8);
-            g.setColor(hovered ? GOLD : new Color(90, 80, 72));
+
+            // Outer frame
+            g.setColor(hovered ? new Color(255, 215, 110) : new Color(105, 88, 72));
             g.drawRoundRect(row.x, row.y, row.width, row.height, 8, 8);
+
+            // Inner subtle rim highlight on hover
+            if (hovered) {
+                g.setColor(new Color(255, 235, 160, 45));
+                g.drawRoundRect(row.x + 1, row.y + 1, row.width - 2, row.height - 2, 7, 7);
+            }
+
+            // Left icon badge
+            int iconBoxX = row.x + 8;
+            int iconBoxY = row.y + 7;
+            int iconBoxW = 24;
+            int iconBoxH = 24;
+            g.setColor(hovered ? new Color(60, 48, 76) : new Color(34, 28, 42));
+            g.fillRoundRect(iconBoxX, iconBoxY, iconBoxW, iconBoxH, 4, 4);
+            g.setColor(hovered ? new Color(255, 215, 120) : new Color(160, 130, 80));
+            g.drawRoundRect(iconBoxX, iconBoxY, iconBoxW, iconBoxH, 4, 4);
+
+            g.setFont(new Font("Monospaced", Font.BOLD, 12));
+            g.setColor(hovered ? new Color(255, 235, 160) : new Color(230, 195, 120));
+            drawCentered(g, icons[i], iconBoxX + iconBoxW / 2, iconBoxY + 17);
 
             // Left labels
             g.setFont(new Font("Monospaced", Font.BOLD, 12));
-            g.setColor(new Color(255, 228, 160));
-            g.drawString(labels[i], row.x + 18, row.y + 16);
+            g.setColor(hovered ? new Color(255, 240, 185) : new Color(255, 225, 155));
+            g.drawString(labels[i], row.x + 40, row.y + 16);
 
             g.setFont(new Font("Monospaced", Font.PLAIN, 9));
-            g.setColor(new Color(175, 170, 185));
-            g.drawString(descs[i], row.x + 18, row.y + 30);
+            g.setColor(new Color(185, 180, 200));
+            g.drawString(descs[i], row.x + 40, row.y + 30);
 
             // Right Toggle Switch Pill
-            int swW = 140, swH = 26;
-            int swX = row.x + row.width - swW - 14, swY = row.y + (row.height - swH) / 2;
+            int swW = 144, swH = 26;
+            int swX = row.x + row.width - swW - 10, swY = row.y + (row.height - swH) / 2;
             drawHardwareToggleSwitch(g, swX, swY, swW, swH, states[i], stateLabels[i], i == 0);
         }
 
         // Tactile Keybindings Console
         int kbx = 90, kby = 328, kbw = 780, kbh = 154;
-        g.setColor(new Color(20, 18, 26));
+        g.setPaint(new GradientPaint(kbx, kby, new Color(24, 20, 32, 230), kbx, kby + kbh, new Color(14, 12, 20, 245)));
         g.fillRoundRect(kbx, kby, kbw, kbh, 8, 8);
-        g.setColor(new Color(90, 80, 70));
+        g.setColor(new Color(110, 92, 70));
         g.drawRoundRect(kbx, kby, kbw, kbh, 8, 8);
 
+        // Header strip
+        g.setPaint(new GradientPaint(kbx + 1, kby + 1, new Color(38, 31, 48, 240), kbx + 1, kby + 27, new Color(25, 20, 33, 240)));
+        g.fillRoundRect(kbx + 1, kby + 1, kbw - 2, 26, 6, 6);
+        g.setColor(new Color(140, 115, 75));
+        g.drawLine(kbx + 1, kby + 27, kbx + kbw - 2, kby + 27);
+
         g.setFont(new Font("Monospaced", Font.BOLD, 11));
-        g.setColor(new Color(255, 222, 140));
-        drawCentered(g, "⌨ TACTICAL INFILTRATION KEYBOARD CONTROLS", kbx + kbw / 2, kby + 20);
+        g.setColor(new Color(255, 225, 140));
+        drawCentered(g, "⌨ TACTICAL INFILTRATION & HEIST DOSSIER CONTROLS", kbx + kbw / 2, kby + 18);
 
         // Vertical divider lines
-        g.setColor(new Color(55, 48, 58));
-        g.drawLine(kbx + 258, kby + 28, kbx + 258, kby + kbh - 10);
-        g.drawLine(kbx + 518, kby + 28, kbx + 518, kby + kbh - 10);
+        g.setColor(new Color(65, 54, 72));
+        g.drawLine(kbx + 258, kby + 32, kbx + 258, kby + kbh - 10);
+        g.drawLine(kbx + 518, kby + 32, kbx + 518, kby + kbh - 10);
 
         // Column 1: Movement & Stealth
         int c1x = kbx + 16;
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(new Color(245, 185, 95));
-        g.drawString("[MOVEMENT & STEALTH]", c1x, kby + 38);
+        g.setColor(new Color(250, 195, 100));
+        g.drawString("[MOVEMENT & STEALTH]", c1x, kby + 40);
 
-        drawKeycap(g, "W", c1x, kby + 46, 20, 20, new Color(255, 215, 120));
-        drawKeycap(g, "A", c1x + 24, kby + 46, 20, 20, new Color(255, 215, 120));
-        drawKeycap(g, "S", c1x + 48, kby + 46, 20, 20, new Color(255, 215, 120));
-        drawKeycap(g, "D", c1x + 72, kby + 46, 20, 20, new Color(255, 215, 120));
+        drawKeycap(g, "W", c1x, kby + 48, 20, 20, new Color(255, 215, 120));
+        drawKeycap(g, "A", c1x + 24, kby + 48, 20, 20, new Color(255, 215, 120));
+        drawKeycap(g, "S", c1x + 48, kby + 48, 20, 20, new Color(255, 215, 120));
+        drawKeycap(g, "D", c1x + 72, kby + 48, 20, 20, new Color(255, 215, 120));
         g.setFont(new Font("Monospaced", Font.PLAIN, 9));
         g.setColor(new Color(205, 200, 215));
-        g.drawString("Move Operative", c1x + 100, kby + 60);
+        g.drawString("Move Operative", c1x + 100, kby + 62);
 
-        drawKeycap(g, "SHIFT", c1x, kby + 74, 52, 20, new Color(245, 175, 80));
-        g.drawString("Sprint (Loud, Drains Stamina)", c1x + 60, kby + 88);
+        drawKeycap(g, "SHIFT", c1x, kby + 76, 52, 20, new Color(245, 175, 80));
+        g.drawString("Sprint (Loud, Drains Stamina)", c1x + 60, kby + 90);
 
-        drawKeycap(g, "CTRL", c1x, kby + 102, 46, 20, new Color(100, 235, 150));
-        g.drawString("Silent Sneak (0% Footstep Noise)", c1x + 54, kby + 116);
+        drawKeycap(g, "CTRL", c1x, kby + 104, 46, 20, new Color(100, 235, 150));
+        g.drawString("Silent Sneak (0% Footstep Noise)", c1x + 54, kby + 118);
 
         // Column 2: Heist Actions
         int c2x = kbx + 276;
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(new Color(80, 215, 240));
-        g.drawString("[TACTICAL HEIST ACTIONS]", c2x, kby + 38);
+        g.setColor(new Color(80, 220, 245));
+        g.drawString("[TACTICAL HEIST ACTIONS]", c2x, kby + 40);
 
-        drawKeycap(g, "E", c2x, kby + 46, 24, 20, new Color(255, 215, 120));
-        g.drawString("Forge, Swap, Steal & Hide", c2x + 32, kby + 60);
+        drawKeycap(g, "E", c2x, kby + 48, 24, 20, new Color(255, 215, 120));
+        g.drawString("Forge, Swap, Steal & Hide", c2x + 32, kby + 62);
 
-        drawKeycap(g, "Q", c2x, kby + 74, 24, 20, new Color(245, 190, 80));
-        g.drawString("Throw Acoustic Distraction Coin", c2x + 32, kby + 88);
+        drawKeycap(g, "Q", c2x, kby + 76, 24, 20, new Color(245, 190, 80));
+        g.drawString("Throw Acoustic Distraction Coin", c2x + 32, kby + 90);
 
-        drawKeycap(g, "G", c2x, kby + 102, 24, 20, new Color(200, 140, 245));
-        g.drawString("Deploy Chemical Smoke Screen", c2x + 32, kby + 116);
+        drawKeycap(g, "G", c2x, kby + 104, 24, 20, new Color(200, 140, 245));
+        g.drawString("Deploy Chemical Smoke Screen", c2x + 32, kby + 118);
 
         // Column 3: System & Interface
         int c3x = kbx + 536;
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(new Color(175, 170, 195));
-        g.drawString("[OPERATIONS & SYSTEM]", c3x, kby + 38);
+        g.setColor(new Color(195, 180, 235));
+        g.drawString("[OPERATIONS & SYSTEM]", c3x, kby + 40);
 
-        drawKeycap(g, "ESC / P", c3x, kby + 46, 62, 20, new Color(215, 195, 145));
-        g.drawString("Pause / Field Dossier", c3x + 70, kby + 60);
+        drawKeycap(g, "ESC / P", c3x, kby + 48, 62, 20, new Color(215, 195, 145));
+        g.drawString("Pause / Field Dossier", c3x + 70, kby + 62);
 
-        drawKeycap(g, "F11", c3x, kby + 74, 38, 20, new Color(140, 210, 255));
-        g.drawString("Toggle Borderless Fullscreen", c3x + 46, kby + 88);
+        drawKeycap(g, "F11", c3x, kby + 76, 38, 20, new Color(140, 210, 255));
+        g.drawString("Toggle Borderless Fullscreen", c3x + 46, kby + 90);
 
-        drawKeycap(g, "CLICK", c3x, kby + 102, 48, 20, new Color(235, 185, 100));
-        g.drawString("Interact & Paintbrush Tool", c3x + 56, kby + 116);
+        drawKeycap(g, "CLICK", c3x, kby + 104, 48, 20, new Color(235, 185, 100));
+        g.drawString("Interact & Paintbrush Tool", c3x + 56, kby + 118);
 
         if (!uiToast.isEmpty()) {
             g.setFont(new Font("Monospaced", Font.BOLD, 12));
@@ -3944,74 +3994,86 @@ public class GamePanel extends JPanel {
     }
 
     private void drawHardwareToggleSwitch(Graphics2D g, int x, int y, int w, int h, boolean on, String text, boolean isAudio) {
+        // Outer metallic bezel
+        g.setColor(new Color(12, 10, 16, 120));
+        g.fillRoundRect(x - 1, y, w + 2, h + 2, h + 2, h + 2);
+
         // Track pill
         g.setPaint(on
-            ? new GradientPaint(x, y, new Color(22, 65, 36), x, y + h, new Color(14, 46, 25))
-            : new GradientPaint(x, y, new Color(42, 34, 40), x, y + h, new Color(25, 20, 24)));
+            ? new GradientPaint(x, y, new Color(18, 64, 34), x, y + h, new Color(10, 42, 22))
+            : new GradientPaint(x, y, new Color(48, 24, 28), x, y + h, new Color(26, 14, 18)));
         g.fillRoundRect(x, y, w, h, h, h);
-        g.setColor(on ? new Color(65, 215, 120) : new Color(160, 80, 80));
+
+        // Track border glow
+        g.setColor(on ? new Color(60, 215, 115) : new Color(180, 75, 75));
         g.drawRoundRect(x, y, w, h, h, h);
 
         // Status text label inside track
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        if (on) {
-            g.setColor(new Color(130, 255, 175));
-            if (isAudio) {
-                g.drawString("ON ▂▃▅", x + 12, y + 17);
-            } else {
-                g.drawString(text, x + 12, y + 17);
-            }
-        } else {
-            g.setColor(new Color(240, 140, 140));
-            if (isAudio) {
-                g.drawString("MUTED", x + w - 48, y + 17);
-            } else {
-                g.drawString(text, x + w - 65, y + 17);
-            }
-        }
+        FontMetrics fm = g.getFontMetrics();
 
-        // Sliding metallic knob circle (diameter = h - 6)
-        int kd = h - 6;
+        int kd = h - 6; // knob diameter = 20
         int kx = on ? (x + w - kd - 3) : (x + 3);
         int ky = y + 3;
 
-        // Knob shadow
-        g.setColor(new Color(8, 6, 12, 140));
-        g.fillOval(kx + 1, ky + 1, kd, kd);
+        if (on) {
+            g.setColor(new Color(140, 255, 185));
+            String displayStr = isAudio ? "ON ▂▃▅" : text;
+            int textW = fm.stringWidth(displayStr);
+            int availW = (kx - 4) - (x + 6);
+            int tx = (x + 6) + Math.max(0, (availW - textW) / 2);
+            g.drawString(displayStr, tx, y + 17);
+        } else {
+            g.setColor(new Color(255, 145, 145));
+            String displayStr = isAudio ? "MUTED ✕" : text;
+            int textW = fm.stringWidth(displayStr);
+            int startX = kx + kd + 4;
+            int availW = (x + w - 6) - startX;
+            int tx = startX + Math.max(0, (availW - textW) / 2);
+            g.drawString(displayStr, tx, y + 17);
+        }
 
-        // Knob metallic gradient
-        g.setPaint(new GradientPaint(kx, ky, new Color(245, 225, 160), kx + kd, ky + kd, new Color(160, 130, 70)));
+        // Knob shadow
+        g.setColor(new Color(6, 5, 10, 160));
+        g.fillOval(kx + 1, ky + 2, kd, kd);
+
+        // Knob metallic brass gradient
+        g.setPaint(new GradientPaint(kx, ky, new Color(255, 235, 170), kx + kd, ky + kd, new Color(160, 130, 70)));
         g.fillOval(kx, ky, kd, kd);
         g.setColor(new Color(90, 70, 35));
         g.drawOval(kx, ky, kd, kd);
 
-        // Glowing center LED pip
-        g.setColor(on ? new Color(80, 255, 140) : new Color(255, 75, 75));
-        g.fillOval(kx + kd / 2 - 2, ky + kd / 2 - 2, 5, 5);
+        // Inner metallic bevel ring
+        g.setColor(new Color(255, 245, 205));
+        g.drawOval(kx + 1, ky + 1, kd - 2, kd - 2);
+
+        // Glowing center LED jewel
+        g.setColor(on ? new Color(75, 255, 135) : new Color(255, 75, 75));
+        g.fillOval(kx + kd / 2 - 3, ky + kd / 2 - 3, 6, 6);
         g.setColor(Color.WHITE);
-        g.fillOval(kx + kd / 2 - 1, ky + kd / 2 - 1, 2, 2);
+        g.fillOval(kx + kd / 2 - 1, ky + kd / 2 - 2, 2, 2);
     }
 
     private void drawKeycap(Graphics2D g, String label, int x, int y, int w, int h, Color accent) {
         // Drop shadow
-        g.setColor(new Color(8, 7, 12));
+        g.setColor(new Color(6, 5, 10, 180));
         g.fillRoundRect(x, y + 2, w, h, 4, 4);
 
-        // Keycap body
-        g.setColor(new Color(36, 32, 44));
+        // Keycap body gradient
+        g.setPaint(new GradientPaint(x, y, new Color(42, 36, 52), x, y + h, new Color(26, 22, 34)));
         g.fillRoundRect(x, y, w, h, 4, 4);
 
         // Top highlight bevel
-        g.setColor(new Color(75, 70, 88));
+        g.setColor(new Color(88, 80, 105));
         g.drawLine(x + 2, y + 1, x + w - 3, y + 1);
 
         // Accent outline
-        g.setColor(accent != null ? accent : new Color(140, 125, 95));
+        g.setColor(accent != null ? accent : new Color(160, 140, 105));
         g.drawRoundRect(x, y, w, h, 4, 4);
 
         // Centered Key Label
         g.setFont(new Font("Monospaced", Font.BOLD, 9));
-        g.setColor(accent != null ? accent : new Color(255, 230, 160));
+        g.setColor(accent != null ? accent : new Color(255, 235, 170));
         drawCentered(g, label, x + w / 2, y + h / 2 + 4);
     }
 
@@ -4785,12 +4847,12 @@ public class GamePanel extends JPanel {
         if (uiAssets != null && uiAssets.menuBg != null) {
             // Draw museum gallery background
             g.drawImage(uiAssets.menuBg, 0, 0, WIDTH, HEIGHT, null);
-            // Atmospheric dark noir vignette and gallery shadows
+            // Atmospheric dark noir vignette and gallery shadows framing the screen
             g.setPaint(new RadialGradientPaint(
                 new Point2D.Float(WIDTH / 2.0f, HEIGHT / 2.0f),
-                WIDTH * 0.65f,
-                new float[]{0.0f, 0.60f, 1.0f},
-                new Color[]{new Color(14, 12, 20, 215), new Color(10, 8, 14, 238), new Color(4, 3, 7, 252)}
+                WIDTH * 0.70f,
+                new float[]{0.0f, 0.55f, 1.0f},
+                new Color[]{new Color(12, 10, 16, 45), new Color(10, 8, 14, 115), new Color(4, 3, 7, 185)}
             ));
             g.fillRect(0, 0, WIDTH, HEIGHT);
         } else {
@@ -4799,22 +4861,37 @@ public class GamePanel extends JPanel {
         }
 
         int bx = 22, by = 22, bw = WIDTH - 44, bh = HEIGHT - 44;
-        // Inner translucent noir slate board
-        g.setColor(new Color(16, 14, 22, 235));
+        // Inner frosted translucent noir slate board (revealing classical museum artwork & checkered floor)
+        g.setPaint(new GradientPaint(
+            bx, by, new Color(18, 15, 26, 160),
+            bx, by + bh, new Color(10, 8, 16, 185)
+        ));
+        g.fillRoundRect(bx, by, bw, bh, 8, 8);
+
+        // Overhead museum gallery spotlight beam illuminating the window
+        g.setPaint(new RadialGradientPaint(
+            new Point2D.Float(WIDTH / 2.0f, by + 12),
+            WIDTH * 0.44f,
+            new float[]{0.0f, 0.40f, 1.0f},
+            new Color[]{new Color(255, 230, 160, 40), new Color(255, 205, 110, 14), new Color(0, 0, 0, 0)}
+        ));
         g.fillRoundRect(bx, by, bw, bh, 8, 8);
 
         // Subtle vertical museum gallery pinstripes
-        g.setColor(new Color(255, 235, 180, 7));
+        g.setColor(new Color(255, 235, 180, 8));
         for (int x = bx + 28; x < bx + bw - 10; x += 36) {
             g.drawLine(x, by + 8, x, by + bh - 8);
         }
 
         // Multi-tier Ornate Gilded Gold Picture Frame
+        g.setColor(new Color(0, 0, 0, 140));
+        g.drawRoundRect(bx - 1, by - 1, bw + 2, bh + 2, 10, 10);
+
         g.setColor(new Color(110, 82, 44));
         g.drawRoundRect(bx, by, bw, bh, 8, 8);
-        g.setColor(new Color(225, 180, 95));
+        g.setColor(new Color(235, 195, 105));
         g.drawRoundRect(bx + 4, by + 4, bw - 8, bh - 8, 6, 6);
-        g.setColor(new Color(75, 52, 28));
+        g.setColor(new Color(85, 60, 32));
         g.drawRoundRect(bx + 7, by + 7, bw - 14, bh - 14, 4, 4);
 
         // Ornate Corner Filigree & Rivets
