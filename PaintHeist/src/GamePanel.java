@@ -147,6 +147,16 @@ public class GamePanel extends JPanel {
     private int customizeTab = 0;
     private double cameraX;
     private double cameraY;
+    public enum GradientDirection { VERTICAL, HORIZONTAL, DIAGONAL }
+    public enum ShapeType { RECTANGLE, CIRCLE }
+    public enum StudioTool { BRUSH, FILL, SHAPE_RECT, SHAPE_CIRCLE, GRADIENT, EYEDROPPER, ERASER }
+
+    private StudioTool forgeryTool = StudioTool.BRUSH;
+    private int forgeryWorkflowStep = 1;
+    private GradientDirection forgeryGradientDir = GradientDirection.VERTICAL;
+    private Point forgeryShapeStart = null;
+    private Point forgeryShapeCurrent = null;
+
     private MuseumMap.Painting forgeryPainting;
     private BufferedImage forgeryCanvas;
     private final java.util.List<BufferedImage> forgeryUndoList = new java.util.ArrayList<>();
@@ -439,6 +449,12 @@ public class GamePanel extends JPanel {
     }
 
     private void handleRawKeyPressed(int code) {
+        if (screen == Screen.FORGERY) {
+            if (code == KeyEvent.VK_1) { setForgeryWorkflowStep(1); SoundEffects.play(SoundEffects.Cue.CLICK); return; }
+            if (code == KeyEvent.VK_2) { setForgeryWorkflowStep(2); SoundEffects.play(SoundEffects.Cue.CLICK); return; }
+            if (code == KeyEvent.VK_3) { setForgeryWorkflowStep(3); SoundEffects.play(SoundEffects.Cue.CLICK); return; }
+            if (code == KeyEvent.VK_E) { forgeryTool = StudioTool.ERASER; SoundEffects.play(SoundEffects.Cue.CLICK); repaint(); return; }
+        }
         if (code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
             if (screen == Screen.LEVEL_SELECT) moveLevelSelection(levelSelectionDelta("up"));
             pressedKeys.add("up");
@@ -5568,45 +5584,85 @@ public class GamePanel extends JPanel {
         return new Rectangle(ORIGINAL_X, ORIGINAL_Y, ORIGINAL_W, ORIGINAL_H);
     }
 
+    public Rectangle getForgeryWorkflowTabBounds(int step) {
+        int tabW = 240;
+        int tabH = 22;
+        int startX = 120;
+        int y = 62;
+        return new Rectangle(startX + (step - 1) * (tabW + 20), y, tabW, tabH);
+    }
+
     private Rectangle getForgeryUndoButtonBounds() {
-        return new Rectangle(528, 344, 55, 28);
+        return new Rectangle(528, 344, 46, 28);
     }
 
     private Rectangle getForgeryRedoButtonBounds() {
-        return new Rectangle(587, 344, 55, 28);
+        return new Rectangle(578, 344, 46, 28);
     }
 
     private Rectangle getForgeryClearButtonBounds() {
-        return new Rectangle(646, 344, 55, 28);
+        return new Rectangle(628, 344, 48, 28);
     }
 
     private Rectangle getForgeryZoomButtonBounds() {
-        return new Rectangle(705, 344, 55, 28);
+        return new Rectangle(680, 344, 44, 28);
     }
 
     private Rectangle getForgeryBrushButtonBounds() {
-        return new Rectangle(764, 344, 58, 28);
+        return new Rectangle(728, 344, 46, 28);
     }
 
     private Rectangle getForgeryFillButtonBounds() {
+        return new Rectangle(778, 344, 44, 28);
+    }
+
+    private Rectangle getForgeryEraserButtonBounds() {
         return new Rectangle(826, 344, 54, 28);
     }
 
+    private Rectangle getForgeryRectShapeButtonBounds() {
+        return new Rectangle(528, 378, 52, 28);
+    }
+
+    private Rectangle getForgeryCircleShapeButtonBounds() {
+        return new Rectangle(584, 378, 52, 28);
+    }
+
+    private Rectangle getForgeryGradientButtonBounds() {
+        return new Rectangle(640, 378, 58, 28);
+    }
+
+    private Rectangle getForgeryVGradButtonBounds() {
+        return new Rectangle(702, 378, 36, 28);
+    }
+
+    private Rectangle getForgeryHGradButtonBounds() {
+        return new Rectangle(742, 378, 36, 28);
+    }
+
+    private Rectangle getForgeryDGradButtonBounds() {
+        return new Rectangle(782, 378, 36, 28);
+    }
+
+    private Rectangle getForgeryApplyGradButtonBounds() {
+        return new Rectangle(822, 378, 58, 28);
+    }
+
     private Rectangle getForgeryMixButtonBounds() {
-        return new Rectangle(528, 378, 55, 28);
+        return new Rectangle(528, 378, 42, 28);
     }
 
     private Rectangle getForgeryTintButtonBounds() {
-        return new Rectangle(587, 378, 55, 28);
+        return new Rectangle(574, 378, 42, 28);
     }
 
     private Rectangle getForgeryShadeButtonBounds() {
-        return new Rectangle(646, 378, 55, 28);
+        return new Rectangle(620, 378, 42, 28);
     }
 
     private Rectangle getBrushSizeBounds(int sizeIndex) {
-        int[] widths = {38, 38, 40, 44};
-        int[] xs = {708, 750, 792, 836};
+        int[] widths = {34, 34, 36, 40};
+        int[] xs = {670, 710, 750, 792};
         return new Rectangle(xs[sizeIndex], 378, widths[sizeIndex], 28);
     }
 
@@ -5625,6 +5681,9 @@ public class GamePanel extends JPanel {
     }
 
     private boolean isForgeryClickable(int x, int y) {
+        for (int s = 1; s <= 3; s++) {
+            if (getForgeryWorkflowTabBounds(s).contains(x, y)) return true;
+        }
         if (getForgeryReplaceButtonBounds().contains(x, y)) return true;
         if (getForgeryCancelButtonBounds().contains(x, y)) return true;
         if (getForgeryUndoButtonBounds().contains(x, y)) return true;
@@ -5633,6 +5692,27 @@ public class GamePanel extends JPanel {
         if (getForgeryZoomButtonBounds().contains(x, y)) return true;
         if (getForgeryBrushButtonBounds().contains(x, y)) return true;
         if (getForgeryFillButtonBounds().contains(x, y)) return true;
+        if (getForgeryEraserButtonBounds().contains(x, y)) return true;
+        if (forgeryWorkflowStep == 1) {
+            if (getForgeryVGradButtonBounds().contains(x, y)) return true;
+            if (getForgeryHGradButtonBounds().contains(x, y)) return true;
+            if (getForgeryDGradButtonBounds().contains(x, y)) return true;
+            if (getForgeryApplyGradButtonBounds().contains(x, y)) return true;
+            if (getForgeryGradientButtonBounds().contains(x, y)) return true;
+        } else if (forgeryWorkflowStep == 2) {
+            if (getForgeryRectShapeButtonBounds().contains(x, y)) return true;
+            if (getForgeryCircleShapeButtonBounds().contains(x, y)) return true;
+            if (getForgeryMixButtonBounds().contains(x, y)) return true;
+            if (getForgeryTintButtonBounds().contains(x, y)) return true;
+            if (getForgeryShadeButtonBounds().contains(x, y)) return true;
+        } else {
+            if (getForgeryMixButtonBounds().contains(x, y)) return true;
+            if (getForgeryTintButtonBounds().contains(x, y)) return true;
+            if (getForgeryShadeButtonBounds().contains(x, y)) return true;
+            for (int i = 0; i < 4; i++) {
+                if (getBrushSizeBounds(i).contains(x, y)) return true;
+            }
+        }
         if (getForgeryMixButtonBounds().contains(x, y)) return true;
         if (getForgeryTintButtonBounds().contains(x, y)) return true;
         if (getForgeryShadeButtonBounds().contains(x, y)) return true;
@@ -5689,12 +5769,16 @@ public class GamePanel extends JPanel {
 
         Color[] pal = painting.getPalette();
         this.forgerySelectedColor = (pal != null && pal.length > 0) ? pal[0] : Color.BLACK;
-        this.forgeryPreviousColor = Color.WHITE;
+        this.forgeryPreviousColor = (pal != null && pal.length > 1) ? pal[1] : Color.WHITE;
         this.forgeryBrushSize = 7;
         this.forgeryFillMode = false;
         this.forgeryZoomed = false;
         this.forgeryIsDrawing = false;
         this.forgeryLastDrawPoint = null;
+        this.forgeryWorkflowStep = 1;
+        this.forgeryTool = StudioTool.GRADIENT;
+        this.forgeryShapeStart = null;
+        this.forgeryShapeCurrent = null;
 
         String levelDiff = (world != null && world.getMap() != null && world.getMap().getLevel() != null)
             ? world.getMap().getLevel().getDifficulty() : "EASY";
@@ -5728,6 +5812,106 @@ public class GamePanel extends JPanel {
             );
             forgeryAccuracyPreview = forgeryBreakdownPreview.getOverallScore();
         }
+    }
+
+    public BufferedImage getForgeryCanvas() {
+        return forgeryCanvas;
+    }
+
+    public void setForgeryWorkflowStep(int step) {
+        this.forgeryWorkflowStep = Math.max(1, Math.min(3, step));
+        if (step == 1) {
+            this.forgeryTool = StudioTool.GRADIENT;
+            this.forgeryFillMode = false;
+        } else if (step == 2) {
+            this.forgeryTool = StudioTool.SHAPE_RECT;
+            this.forgeryFillMode = false;
+        } else {
+            this.forgeryTool = StudioTool.BRUSH;
+            this.forgeryFillMode = false;
+        }
+        repaint();
+    }
+
+    public int getForgeryWorkflowStep() {
+        return forgeryWorkflowStep;
+    }
+
+    public void initTestForgerySession(MuseumMap.Painting painting) {
+        startForgery(painting);
+    }
+
+    public void applyAutoGradient(Color start, Color end, GradientDirection dir) {
+        if (forgeryCanvas == null) return;
+        forgeryUndoList.add(cloneCanvas(forgeryCanvas));
+        if (forgeryUndoList.size() > 20) forgeryUndoList.remove(0);
+        forgeryRedoList.clear();
+
+        Graphics2D g = forgeryCanvas.createGraphics();
+        int w = MasterpieceCatalog.CANVAS_WIDTH;
+        int h = MasterpieceCatalog.CANVAS_HEIGHT;
+
+        GradientPaint gp;
+        if (dir == GradientDirection.HORIZONTAL) {
+            gp = new GradientPaint(0, 0, start, w, 0, end);
+        } else if (dir == GradientDirection.DIAGONAL) {
+            gp = new GradientPaint(0, 0, start, w, h, end);
+        } else { // VERTICAL
+            gp = new GradientPaint(0, 0, start, 0, h, end);
+        }
+
+        g.setPaint(gp);
+        g.fillRect(0, 0, w, h);
+        g.dispose();
+
+        updateForgeryEvaluation();
+        SoundEffects.play(SoundEffects.Cue.CLICK);
+        repaint();
+    }
+
+    public void stampShape(ShapeType type, Rectangle bounds, Color color, boolean fill) {
+        if (forgeryCanvas == null) return;
+        forgeryUndoList.add(cloneCanvas(forgeryCanvas));
+        if (forgeryUndoList.size() > 20) forgeryUndoList.remove(0);
+        forgeryRedoList.clear();
+
+        Graphics2D g = forgeryCanvas.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        g.setColor(color);
+        if (type == ShapeType.CIRCLE) {
+            if (fill) {
+                g.fillOval(bounds.x, bounds.y, bounds.width, bounds.height);
+            } else {
+                g.drawOval(bounds.x, bounds.y, bounds.width, bounds.height);
+            }
+        } else {
+            if (fill) {
+                g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+            } else {
+                g.drawRect(bounds.x, bounds.y, bounds.width, bounds.height);
+            }
+        }
+        g.dispose();
+
+        updateForgeryEvaluation();
+        SoundEffects.play(SoundEffects.Cue.CLICK);
+        repaint();
+    }
+
+    public Color sampleColorFromReference(int refX, int refY) {
+        if (forgeryPainting != null && forgeryPainting.getOriginalImage() != null) {
+            BufferedImage orig = forgeryPainting.getOriginalImage();
+            int ox = Math.max(0, Math.min(orig.getWidth() - 1, refX));
+            int oy = Math.max(0, Math.min(orig.getHeight() - 1, refY));
+            int rgb = orig.getRGB(ox, oy);
+            Color c = new Color(rgb, false);
+            forgeryPreviousColor = forgerySelectedColor;
+            forgerySelectedColor = c;
+            SoundEffects.play(SoundEffects.Cue.CLICK);
+            repaint();
+            return c;
+        }
+        return Color.BLACK;
     }
 
     private void finishForgery() {
@@ -5839,6 +6023,13 @@ public class GamePanel extends JPanel {
     }
 
     private void handleForgeryMouseDown(int x, int y) {
+        for (int s = 1; s <= 3; s++) {
+            if (getForgeryWorkflowTabBounds(s).contains(x, y)) {
+                setForgeryWorkflowStep(s);
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                return;
+            }
+        }
         if (getForgeryReplaceButtonBounds().contains(x, y)) {
             finishForgery();
             return;
@@ -5866,56 +6057,135 @@ public class GamePanel extends JPanel {
             return;
         }
         if (getForgeryBrushButtonBounds().contains(x, y)) {
+            forgeryTool = StudioTool.BRUSH;
             forgeryFillMode = false;
             SoundEffects.play(SoundEffects.Cue.CLICK);
             repaint();
             return;
         }
         if (getForgeryFillButtonBounds().contains(x, y)) {
+            forgeryTool = StudioTool.FILL;
             forgeryFillMode = true;
             SoundEffects.play(SoundEffects.Cue.CLICK);
             repaint();
             return;
         }
-        if (getForgeryMixButtonBounds().contains(x, y)) {
-            if (forgeryPreviousColor != null) {
-                int mr = (forgerySelectedColor.getRed() + forgeryPreviousColor.getRed()) / 2;
-                int mg = (forgerySelectedColor.getGreen() + forgeryPreviousColor.getGreen()) / 2;
-                int mb = (forgerySelectedColor.getBlue() + forgeryPreviousColor.getBlue()) / 2;
-                forgeryPreviousColor = forgerySelectedColor;
-                forgerySelectedColor = new Color(mr, mg, mb);
-                SoundEffects.play(SoundEffects.Cue.CLICK);
-                repaint();
-            }
-            return;
-        }
-        if (getForgeryTintButtonBounds().contains(x, y)) {
-            int tr = Math.min(255, (int)(forgerySelectedColor.getRed() * 0.75 + 255 * 0.25));
-            int tg = Math.min(255, (int)(forgerySelectedColor.getGreen() * 0.75 + 255 * 0.25));
-            int tb = Math.min(255, (int)(forgerySelectedColor.getBlue() * 0.75 + 255 * 0.25));
-            forgeryPreviousColor = forgerySelectedColor;
-            forgerySelectedColor = new Color(tr, tg, tb);
+        if (getForgeryEraserButtonBounds().contains(x, y)) {
+            forgeryTool = StudioTool.ERASER;
+            forgeryFillMode = false;
             SoundEffects.play(SoundEffects.Cue.CLICK);
             repaint();
             return;
         }
-        if (getForgeryShadeButtonBounds().contains(x, y)) {
-            int sr = (int)(forgerySelectedColor.getRed() * 0.75);
-            int sg = (int)(forgerySelectedColor.getGreen() * 0.75);
-            int sb = (int)(forgerySelectedColor.getBlue() * 0.75);
-            forgeryPreviousColor = forgerySelectedColor;
-            forgerySelectedColor = new Color(sr, sg, sb);
-            SoundEffects.play(SoundEffects.Cue.CLICK);
-            repaint();
-            return;
-        }
-        int[] sizes = {3, 7, 14, 24};
-        for (int i = 0; i < sizes.length; i++) {
-            if (getBrushSizeBounds(i).contains(x, y)) {
-                forgeryBrushSize = sizes[i];
+        if (forgeryWorkflowStep == 1) {
+            if (getForgeryVGradButtonBounds().contains(x, y)) {
+                forgeryGradientDir = GradientDirection.VERTICAL;
                 SoundEffects.play(SoundEffects.Cue.CLICK);
                 repaint();
                 return;
+            }
+            if (getForgeryHGradButtonBounds().contains(x, y)) {
+                forgeryGradientDir = GradientDirection.HORIZONTAL;
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+                return;
+            }
+            if (getForgeryDGradButtonBounds().contains(x, y)) {
+                forgeryGradientDir = GradientDirection.DIAGONAL;
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+                return;
+            }
+            if (getForgeryApplyGradButtonBounds().contains(x, y)) {
+                applyAutoGradient(forgerySelectedColor, forgeryPreviousColor, forgeryGradientDir);
+                return;
+            }
+        } else if (forgeryWorkflowStep == 2) {
+            if (getForgeryRectShapeButtonBounds().contains(x, y)) {
+                forgeryTool = StudioTool.SHAPE_RECT;
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+                return;
+            }
+            if (getForgeryCircleShapeButtonBounds().contains(x, y)) {
+                forgeryTool = StudioTool.SHAPE_CIRCLE;
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+                return;
+            }
+            if (getForgeryMixButtonBounds().contains(x, y)) {
+                if (forgeryPreviousColor != null) {
+                    int mr = (forgerySelectedColor.getRed() + forgeryPreviousColor.getRed()) / 2;
+                    int mg = (forgerySelectedColor.getGreen() + forgeryPreviousColor.getGreen()) / 2;
+                    int mb = (forgerySelectedColor.getBlue() + forgeryPreviousColor.getBlue()) / 2;
+                    forgeryPreviousColor = forgerySelectedColor;
+                    forgerySelectedColor = new Color(mr, mg, mb);
+                    SoundEffects.play(SoundEffects.Cue.CLICK);
+                    repaint();
+                }
+                return;
+            }
+            if (getForgeryTintButtonBounds().contains(x, y)) {
+                int tr = Math.min(255, (int)(forgerySelectedColor.getRed() * 0.75 + 255 * 0.25));
+                int tg = Math.min(255, (int)(forgerySelectedColor.getGreen() * 0.75 + 255 * 0.25));
+                int tb = Math.min(255, (int)(forgerySelectedColor.getBlue() * 0.75 + 255 * 0.25));
+                forgeryPreviousColor = forgerySelectedColor;
+                forgerySelectedColor = new Color(tr, tg, tb);
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+                return;
+            }
+            if (getForgeryShadeButtonBounds().contains(x, y)) {
+                int sr = (int)(forgerySelectedColor.getRed() * 0.75);
+                int sg = (int)(forgerySelectedColor.getGreen() * 0.75);
+                int sb = (int)(forgerySelectedColor.getBlue() * 0.75);
+                forgeryPreviousColor = forgerySelectedColor;
+                forgerySelectedColor = new Color(sr, sg, sb);
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+                return;
+            }
+        } else {
+            if (getForgeryMixButtonBounds().contains(x, y)) {
+                if (forgeryPreviousColor != null) {
+                    int mr = (forgerySelectedColor.getRed() + forgeryPreviousColor.getRed()) / 2;
+                    int mg = (forgerySelectedColor.getGreen() + forgeryPreviousColor.getGreen()) / 2;
+                    int mb = (forgerySelectedColor.getBlue() + forgeryPreviousColor.getBlue()) / 2;
+                    forgeryPreviousColor = forgerySelectedColor;
+                    forgerySelectedColor = new Color(mr, mg, mb);
+                    SoundEffects.play(SoundEffects.Cue.CLICK);
+                    repaint();
+                }
+                return;
+            }
+            if (getForgeryTintButtonBounds().contains(x, y)) {
+                int tr = Math.min(255, (int)(forgerySelectedColor.getRed() * 0.75 + 255 * 0.25));
+                int tg = Math.min(255, (int)(forgerySelectedColor.getGreen() * 0.75 + 255 * 0.25));
+                int tb = Math.min(255, (int)(forgerySelectedColor.getBlue() * 0.75 + 255 * 0.25));
+                forgeryPreviousColor = forgerySelectedColor;
+                forgerySelectedColor = new Color(tr, tg, tb);
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+                return;
+            }
+            if (getForgeryShadeButtonBounds().contains(x, y)) {
+                int sr = (int)(forgerySelectedColor.getRed() * 0.75);
+                int sg = (int)(forgerySelectedColor.getGreen() * 0.75);
+                int sb = (int)(forgerySelectedColor.getBlue() * 0.75);
+                forgeryPreviousColor = forgerySelectedColor;
+                forgerySelectedColor = new Color(sr, sg, sb);
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                repaint();
+                return;
+            }
+            int[] sizes = {3, 7, 14, 24};
+            for (int i = 0; i < sizes.length; i++) {
+                if (getBrushSizeBounds(i).contains(x, y)) {
+                    forgeryBrushSize = sizes[i];
+                    SoundEffects.play(SoundEffects.Cue.CLICK);
+                    repaint();
+                    return;
+                }
             }
         }
         Color[] availableColors = getForgeryPaletteList();
@@ -5932,13 +6202,7 @@ public class GamePanel extends JPanel {
         if (getOriginalScreenBounds().contains(x, y) && forgeryPainting != null && forgeryPainting.getOriginalImage() != null) {
             int ox = (x - ORIGINAL_X) * MasterpieceCatalog.CANVAS_WIDTH / ORIGINAL_W;
             int oy = (y - ORIGINAL_Y) * MasterpieceCatalog.CANVAS_HEIGHT / ORIGINAL_H;
-            ox = Math.max(0, Math.min(MasterpieceCatalog.CANVAS_WIDTH - 1, ox));
-            oy = Math.max(0, Math.min(MasterpieceCatalog.CANVAS_HEIGHT - 1, oy));
-            int rgb = forgeryPainting.getOriginalImage().getRGB(ox, oy);
-            forgeryPreviousColor = forgerySelectedColor;
-            forgerySelectedColor = new Color(rgb, false);
-            SoundEffects.play(SoundEffects.Cue.CLICK);
-            repaint();
+            sampleColorFromReference(ox, oy);
             return;
         }
         // Draw or fill on forgery canvas
@@ -5958,11 +6222,18 @@ public class GamePanel extends JPanel {
             cx = Math.max(0, Math.min(MasterpieceCatalog.CANVAS_WIDTH - 1, cx));
             cy = Math.max(0, Math.min(MasterpieceCatalog.CANVAS_HEIGHT - 1, cy));
 
+            if (forgeryTool == StudioTool.SHAPE_RECT || forgeryTool == StudioTool.SHAPE_CIRCLE) {
+                forgeryShapeStart = new Point(cx, cy);
+                forgeryShapeCurrent = new Point(cx, cy);
+                repaint();
+                return;
+            }
+
             forgeryUndoList.add(cloneCanvas(forgeryCanvas));
             if (forgeryUndoList.size() > 20) forgeryUndoList.remove(0);
             forgeryRedoList.clear();
 
-            if (forgeryFillMode) {
+            if (forgeryTool == StudioTool.FILL || forgeryFillMode) {
                 floodFill(forgeryCanvas, cx, cy, forgerySelectedColor);
                 updateForgeryEvaluation();
                 SoundEffects.play(SoundEffects.Cue.CLICK);
@@ -5972,7 +6243,8 @@ public class GamePanel extends JPanel {
                 forgeryLastDrawPoint = new Point(cx, cy);
                 Graphics2D cg = forgeryCanvas.createGraphics();
                 cg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-                cg.setColor(forgerySelectedColor);
+                Color paintColor = (forgeryTool == StudioTool.ERASER) ? ForgeryEvaluator.BLANK_CANVAS_COLOR : forgerySelectedColor;
+                cg.setColor(paintColor);
                 cg.fillOval(cx - forgeryBrushSize / 2, cy - forgeryBrushSize / 2, forgeryBrushSize, forgeryBrushSize);
                 cg.dispose();
                 SoundEffects.play(SoundEffects.Cue.BRUSH);
@@ -5983,7 +6255,6 @@ public class GamePanel extends JPanel {
     }
 
     private void handleForgeryMouseDrag(int x, int y) {
-        if (!forgeryIsDrawing || forgeryCanvas == null || forgeryLastDrawPoint == null) return;
         int cx, cy;
         if (forgeryZoomed) {
             int viewX = MasterpieceCatalog.CANVAS_WIDTH / 4;
@@ -5999,9 +6270,18 @@ public class GamePanel extends JPanel {
         cx = Math.max(0, Math.min(MasterpieceCatalog.CANVAS_WIDTH - 1, cx));
         cy = Math.max(0, Math.min(MasterpieceCatalog.CANVAS_HEIGHT - 1, cy));
 
+        if (forgeryShapeStart != null) {
+            forgeryShapeCurrent = new Point(cx, cy);
+            repaint();
+            return;
+        }
+
+        if (!forgeryIsDrawing || forgeryCanvas == null || forgeryLastDrawPoint == null) return;
+
         Graphics2D cg = forgeryCanvas.createGraphics();
         cg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        cg.setColor(forgerySelectedColor);
+        Color paintColor = (forgeryTool == StudioTool.ERASER) ? ForgeryEvaluator.BLANK_CANVAS_COLOR : forgerySelectedColor;
+        cg.setColor(paintColor);
         cg.setStroke(new BasicStroke(forgeryBrushSize, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         cg.drawLine(forgeryLastDrawPoint.x, forgeryLastDrawPoint.y, cx, cy);
         cg.fillOval(cx - forgeryBrushSize / 2, cy - forgeryBrushSize / 2, forgeryBrushSize, forgeryBrushSize);
@@ -6017,6 +6297,18 @@ public class GamePanel extends JPanel {
     }
 
     private void handleForgeryMouseUp(int x, int y) {
+        if (forgeryShapeStart != null && forgeryShapeCurrent != null) {
+            int sx = Math.min(forgeryShapeStart.x, forgeryShapeCurrent.x);
+            int sy = Math.min(forgeryShapeStart.y, forgeryShapeCurrent.y);
+            int sw = Math.max(2, Math.abs(forgeryShapeCurrent.x - forgeryShapeStart.x));
+            int sh = Math.max(2, Math.abs(forgeryShapeCurrent.y - forgeryShapeStart.y));
+            stampShape(forgeryTool == StudioTool.SHAPE_CIRCLE ? ShapeType.CIRCLE : ShapeType.RECTANGLE,
+                new Rectangle(sx, sy, sw, sh), forgerySelectedColor, true);
+            forgeryShapeStart = null;
+            forgeryShapeCurrent = null;
+            repaint();
+            return;
+        }
         if (forgeryIsDrawing) {
             forgeryIsDrawing = false;
             forgeryLastDrawPoint = null;
@@ -6117,8 +6409,27 @@ public class GamePanel extends JPanel {
         // --- SECTION TITLES ABOVE FRAMES ---
         g.setFont(new Font("Monospaced", Font.BOLD, 11));
         g.setColor(new Color(255, 225, 140));
-        drawCentered(g, "✦ ORIGINAL MASTERPIECE ✦", ORIGINAL_X + ORIGINAL_W / 2, 101);
-        drawCentered(g, "✎ REPLICA CANVAS", FORGERY_CANVAS_X + FORGERY_CANVAS_W / 2, 101);
+        drawCentered(g, "✦ ORIGINAL MASTERPIECE ✦", ORIGINAL_X + ORIGINAL_W / 2, 116);
+        drawCentered(g, "✎ REPLICA CANVAS", FORGERY_CANVAS_X + FORGERY_CANVAS_W / 2, 116);
+
+        // --- GUIDED 3-STEP WORKFLOW TABS ---
+        String[] stepTitles = {"1. BACKGROUND & GRADIENT", "2. BASE SHAPES", "3. DETAILS & BRUSHWORK"};
+        for (int s = 1; s <= 3; s++) {
+            Rectangle tb = getForgeryWorkflowTabBounds(s);
+            boolean active = (forgeryWorkflowStep == s);
+            boolean hovered = (hoverX >= 0 && hoverY >= 0 && tb.contains(hoverX, hoverY));
+
+            g.setColor(active ? new Color(75, 45, 20) : new Color(30, 20, 16));
+            g.fillRoundRect(tb.x, tb.y, tb.width, tb.height, 6, 6);
+            g.setColor(active ? new Color(255, 215, 100) : hovered ? Color.WHITE : new Color(130, 95, 55));
+            g.setStroke(new BasicStroke(active ? 2.0f : 1.0f));
+            g.drawRoundRect(tb.x, tb.y, tb.width, tb.height, 6, 6);
+            g.setStroke(new BasicStroke(1.0f));
+
+            g.setFont(new Font("Monospaced", Font.BOLD, 9));
+            g.setColor(active ? new Color(255, 235, 160) : new Color(195, 180, 165));
+            drawCentered(g, (active ? "★ " : "") + stepTitles[s - 1], tb.x + tb.width / 2, tb.y + 15);
+        }
 
         // --- LEFT: ORIGINAL MASTERPIECE ---
         // Drop shadow behind museum frame
@@ -6176,6 +6487,29 @@ public class GamePanel extends JPanel {
         drawCanvasClip(g, FORGERY_CANVAS_X + FORGERY_CANVAS_W - 36, FORGERY_CANVAS_Y - 5);
         drawCanvasClip(g, FORGERY_CANVAS_X + 18, FORGERY_CANVAS_Y + FORGERY_CANVAS_H - 7);
         drawCanvasClip(g, FORGERY_CANVAS_X + FORGERY_CANVAS_W - 36, FORGERY_CANVAS_Y + FORGERY_CANVAS_H - 7);
+
+        // Shape drag preview
+        if (forgeryShapeStart != null && forgeryShapeCurrent != null) {
+            int sx1 = FORGERY_CANVAS_X + forgeryShapeStart.x * FORGERY_CANVAS_W / MasterpieceCatalog.CANVAS_WIDTH;
+            int sy1 = FORGERY_CANVAS_Y + forgeryShapeStart.y * FORGERY_CANVAS_H / MasterpieceCatalog.CANVAS_HEIGHT;
+            int sx2 = FORGERY_CANVAS_X + forgeryShapeCurrent.x * FORGERY_CANVAS_W / MasterpieceCatalog.CANVAS_WIDTH;
+            int sy2 = FORGERY_CANVAS_Y + forgeryShapeCurrent.y * FORGERY_CANVAS_H / MasterpieceCatalog.CANVAS_HEIGHT;
+            int rx = Math.min(sx1, sx2);
+            int ry = Math.min(sy1, sy2);
+            int rw = Math.max(2, Math.abs(sx2 - sx1));
+            int rh = Math.max(2, Math.abs(sy2 - sy1));
+
+            g.setColor(new Color(forgerySelectedColor.getRed(), forgerySelectedColor.getGreen(), forgerySelectedColor.getBlue(), 130));
+            if (forgeryTool == StudioTool.SHAPE_CIRCLE) {
+                g.fillOval(rx, ry, rw, rh);
+                g.setColor(Color.WHITE);
+                g.drawOval(rx, ry, rw, rh);
+            } else {
+                g.fillRect(rx, ry, rw, rh);
+                g.setColor(Color.WHITE);
+                g.drawRect(rx, ry, rw, rh);
+            }
+        }
 
         // Hover cursor circle on canvas
         if (hoverX >= FORGERY_CANVAS_X && hoverX < FORGERY_CANVAS_X + FORGERY_CANVAS_W
@@ -6244,25 +6578,39 @@ public class GamePanel extends JPanel {
         g.setColor(new Color(145, 105, 55));
         g.drawRoundRect(524, 340, 360, 78, 8, 8);
 
-        // Row 1: Actions
-        drawStudioToolButton(g, getForgeryUndoButtonBounds(), "⟲ UNDO", false);
-        drawStudioToolButton(g, getForgeryRedoButtonBounds(), "↷ REDO", false);
-        drawStudioToolButton(g, getForgeryClearButtonBounds(), "✕ CLEAR", false);
-        drawStudioToolButton(g, getForgeryZoomButtonBounds(), forgeryZoomed ? "🔍 2X" : "🔍 1X", forgeryZoomed);
-        drawStudioToolButton(g, getForgeryBrushButtonBounds(), "✎ BRUSH", !forgeryFillMode);
-        drawStudioToolButton(g, getForgeryFillButtonBounds(), "⯭ FILL", forgeryFillMode);
+        // Row 1: Actions & Drawing Tools
+        drawStudioToolButton(g, getForgeryUndoButtonBounds(), "⟲", false);
+        drawStudioToolButton(g, getForgeryRedoButtonBounds(), "↷", false);
+        drawStudioToolButton(g, getForgeryClearButtonBounds(), "✕ CLR", false);
+        drawStudioToolButton(g, getForgeryZoomButtonBounds(), forgeryZoomed ? "🔍2X" : "🔍1X", forgeryZoomed);
+        drawStudioToolButton(g, getForgeryBrushButtonBounds(), "✎ BRUSH", forgeryTool == StudioTool.BRUSH);
+        drawStudioToolButton(g, getForgeryFillButtonBounds(), "⯭ FILL", forgeryTool == StudioTool.FILL);
+        drawStudioToolButton(g, getForgeryEraserButtonBounds(), "⌫ ERASE", forgeryTool == StudioTool.ERASER);
 
-        // Row 2: Color Mixing & Brush Sizes
-        drawStudioToolButton(g, getForgeryMixButtonBounds(), "🎨 MIX", false);
-        drawStudioToolButton(g, getForgeryTintButtonBounds(), "▲ TINT", false);
-        drawStudioToolButton(g, getForgeryShadeButtonBounds(), "▼ SHADE", false);
+        // Row 2: Workflow Step Contextual Controls
+        if (forgeryWorkflowStep == 1) {
+            drawStudioToolButton(g, getForgeryVGradButtonBounds(), "▲ VERT", forgeryGradientDir == GradientDirection.VERTICAL);
+            drawStudioToolButton(g, getForgeryHGradButtonBounds(), "► HORZ", forgeryGradientDir == GradientDirection.HORIZONTAL);
+            drawStudioToolButton(g, getForgeryDGradButtonBounds(), "◣ DIAG", forgeryGradientDir == GradientDirection.DIAGONAL);
+            drawStudioToolButton(g, getForgeryApplyGradButtonBounds(), "⚡ APPLY", false);
+        } else if (forgeryWorkflowStep == 2) {
+            drawStudioToolButton(g, getForgeryRectShapeButtonBounds(), "▭ RECT", forgeryTool == StudioTool.SHAPE_RECT);
+            drawStudioToolButton(g, getForgeryCircleShapeButtonBounds(), "◯ OVAL", forgeryTool == StudioTool.SHAPE_CIRCLE);
+            drawStudioToolButton(g, getForgeryMixButtonBounds(), "🎨MIX", false);
+            drawStudioToolButton(g, getForgeryTintButtonBounds(), "▲TINT", false);
+            drawStudioToolButton(g, getForgeryShadeButtonBounds(), "▼SHADE", false);
+        } else {
+            drawStudioToolButton(g, getForgeryMixButtonBounds(), "🎨MIX", false);
+            drawStudioToolButton(g, getForgeryTintButtonBounds(), "▲TINT", false);
+            drawStudioToolButton(g, getForgeryShadeButtonBounds(), "▼SHADE", false);
 
-        int[] sizes = {3, 7, 14, 24};
-        String[] sizeLabels = {"S", "M", "L", "XL"};
-        for (int i = 0; i < sizes.length; i++) {
-            Rectangle bsb = getBrushSizeBounds(i);
-            boolean activeSize = (forgeryBrushSize == sizes[i]);
-            drawStudioBrushSizeButton(g, bsb, sizes[i], sizeLabels[i], activeSize);
+            int[] sizes = {3, 7, 14, 24};
+            String[] sizeLabels = {"S", "M", "L", "XL"};
+            for (int i = 0; i < sizes.length; i++) {
+                Rectangle bsb = getBrushSizeBounds(i);
+                boolean activeSize = (forgeryBrushSize == sizes[i]);
+                drawStudioBrushSizeButton(g, bsb, sizes[i], sizeLabels[i], activeSize);
+            }
         }
 
         // --- FORENSIC APPRAISAL STATION (Bottom Left: y = 428 to 566) ---
