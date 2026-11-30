@@ -14,13 +14,13 @@ public class TestGuardAI2 {
         double seniorRange = seniorGuard.getVisionDistance();
         double coneAngle = normalGuard.getVisionAngleDegrees();
 
-        System.out.printf("Normal Guard Range: %.1f px (Expected: 250.0)\n", normalRange);
-        System.out.printf("Senior Guard Range: %.1f px (Expected: 300.0)\n", seniorRange);
-        System.out.printf("Vision Cone Angle: %.1f deg (Expected: 100.0)\n", coneAngle);
+        System.out.printf("Normal Guard Range: %.1f px (Expected: 175.0)\n", normalRange);
+        System.out.printf("Senior Guard Range: %.1f px (Expected: 205.0)\n", seniorRange);
+        System.out.printf("Vision Cone Angle: %.1f deg (Expected: 68.0)\n", coneAngle);
 
-        if (Math.abs(normalRange - 250.0) > 1.0) throw new AssertionError("Normal guard vision range must be 250 px, got: " + normalRange);
-        if (Math.abs(seniorRange - 300.0) > 1.0) throw new AssertionError("Senior guard vision range must be 300 px, got: " + seniorRange);
-        if (Math.abs(coneAngle - 100.0) > 1.0) throw new AssertionError("Vision cone angle must be 100 deg, got: " + coneAngle);
+        if (Math.abs(normalRange - 175.0) > 1.0) throw new AssertionError("Normal guard vision range must be 175 px, got: " + normalRange);
+        if (Math.abs(seniorRange - 205.0) > 1.0) throw new AssertionError("Senior guard vision range must be 205 px, got: " + seniorRange);
+        if (Math.abs(coneAngle - 68.0) > 1.0) throw new AssertionError("Vision cone angle must be 68 deg, got: " + coneAngle);
         System.out.println("  [PASS] Vision ranges & cone angles match spec!");
 
         // 2. Map for sensory state tests
@@ -35,8 +35,8 @@ public class TestGuardAI2 {
         }
         System.out.println("  [PASS] Initial state is PATROL.");
 
-        // Player placed 180px in front (within 250px cone)
-        double playerX = 280, playerY = 100;
+        // Player placed 120px in front (well within 175px cone)
+        double playerX = 220, playerY = 100;
         
         // Update frames to build suspicion gradually
         for (int i = 0; i < 5; i++) {

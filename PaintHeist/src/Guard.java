@@ -69,6 +69,7 @@ public final class Guard {
     private double baseFacingAngle;
     private boolean isStationarySentry;
     private int sentryTurnPhase;
+    private double patrolStuckTimer;
 
     public Guard(String name, double x, double y, int speed, Point... route) {
         this(name, GuardType.REGULAR, x, y, speed, route);
@@ -460,8 +461,8 @@ public final class Guard {
         if (waypointWaitTimer > 0) {
             waypointWaitTimer -= dt;
             moving = false;
-            // Guard glances left and right while paused at the waypoint
-            double glance = Math.sin((2.0 - waypointWaitTimer) * 3.5) * 0.7;
+            // Snappy glance left and right while pausing briefly at waypoint
+            double glance = Math.sin((0.7 - waypointWaitTimer) * 7.0) * 0.45;
             double curAngle = baseFacingAngle + glance;
             facingX = Math.cos(curAngle);
             facingY = Math.sin(curAngle);
@@ -480,9 +481,19 @@ public final class Guard {
 
         Point waypoint = patrolRoute.get(patrolIndex);
         moveTo(dt, map, waypoint.x, waypoint.y, patrolSpeed);
+
+        // Anti-stuck watchdog: if moving towards waypoint for > 4.5s without reaching, advance to next waypoint
+        patrolStuckTimer += dt;
+        if (patrolStuckTimer > 4.5) {
+            patrolStuckTimer = 0;
+            patrolIndex = (patrolIndex + 1) % patrolRoute.size();
+            path.clear();
+        }
+
         if (hasReachedGoal(waypoint.x, waypoint.y)) {
-            // Reached waypoint: pause and scan for 1.8 - 2.4 seconds!
-            waypointWaitTimer = 1.8 + Math.random() * 0.6;
+            // Snappy pause of 0.35s - 0.70s before resuming patrol
+            waypointWaitTimer = 0.35 + Math.random() * 0.35;
+            patrolStuckTimer = 0;
             baseFacingAngle = getFacingAngle();
         }
     }
@@ -720,21 +731,21 @@ public final class Guard {
         switch (guardType) {
             case ELITE:
             case SUPERVISOR:
-                base = 300.0;
+                base = 205.0;
                 break;
             case CURATOR:
-                base = 270.0;
+                base = 185.0;
                 break;
             case REGULAR:
             default:
-                base = 250.0;
+                base = 175.0;
                 break;
         }
         return state == State.CHASE ? (base + 25.0) : base;
     }
 
     public double getVisionAngleDegrees() {
-        return 100.0;
+        return 68.0;
     }
 
     public double getVisionHalfAngleDegrees() {

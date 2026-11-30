@@ -43,8 +43,8 @@ public final class MuseumProps {
         RECT_MAP.put(PropType.PLANT_FICUS,     new Rectangle(412, 150, 43, 105));
         RECT_MAP.put(PropType.PLANT_URN,       new Rectangle(615, 155, 57, 100));
         RECT_MAP.put(PropType.ROPE_BARRIER,    new Rectangle(325, 330, 140, 60));
-        RECT_MAP.put(PropType.RUG_RED,         new Rectangle(530, 325, 80, 70));
-        RECT_MAP.put(PropType.RUG_BLUE,        new Rectangle(625, 325, 55, 70));
+        RECT_MAP.put(PropType.RUG_RED,         new Rectangle(555, 318, 65, 78));
+        RECT_MAP.put(PropType.RUG_BLUE,        new Rectangle(640, 318, 54, 78));
         RECT_MAP.put(PropType.SECURITY_PANEL,  new Rectangle(480, 578, 38, 77));
         RECT_MAP.put(PropType.CAMERA_WALL,     new Rectangle(40, 440, 36, 40));
     }
@@ -67,7 +67,8 @@ public final class MuseumProps {
             PropType type = entry.getKey();
             Rectangle r = entry.getValue();
             if (propsSheet != null && r.x + r.width <= propsSheet.getWidth() && r.y + r.height <= propsSheet.getHeight()) {
-                SPRITE_CACHE.put(type, propsSheet.getSubimage(r.x, r.y, r.width, r.height));
+                BufferedImage sub = propsSheet.getSubimage(r.x, r.y, r.width, r.height);
+                SPRITE_CACHE.put(type, makeTransparent(sub));
             } else {
                 // Fallback procedural placeholder
                 BufferedImage fallback = new BufferedImage(Math.max(1, r.width), Math.max(1, r.height), BufferedImage.TYPE_INT_ARGB);
@@ -80,6 +81,68 @@ public final class MuseumProps {
                 SPRITE_CACHE.put(type, fallback);
             }
         }
+    }
+
+    private static BufferedImage makeTransparent(BufferedImage src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        BufferedImage dest = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        boolean[][] visited = new boolean[w][h];
+        java.util.Queue<int[]> queue = new java.util.LinkedList<>();
+
+        // Enqueue perimeter pixels
+        for (int x = 0; x < w; x++) {
+            checkAndEnqueue(src, x, 0, queue, visited);
+            checkAndEnqueue(src, x, h - 1, queue, visited);
+        }
+        for (int y = 0; y < h; y++) {
+            checkAndEnqueue(src, 0, y, queue, visited);
+            checkAndEnqueue(src, w - 1, y, queue, visited);
+        }
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                dest.setRGB(x, y, src.getRGB(x, y));
+            }
+        }
+
+        int[] dx = {1, -1, 0, 0};
+        int[] dy = {0, 0, 1, -1};
+
+        while (!queue.isEmpty()) {
+            int[] pt = queue.poll();
+            int cx = pt[0];
+            int cy = pt[1];
+            dest.setRGB(cx, cy, 0x00000000);
+
+            for (int i = 0; i < 4; i++) {
+                int nx = cx + dx[i];
+                int ny = cy + dy[i];
+                if (nx >= 0 && nx < w && ny >= 0 && ny < h && !visited[nx][ny]) {
+                    visited[nx][ny] = true;
+                    if (isDarkBackground(src.getRGB(nx, ny))) {
+                        queue.add(new int[]{nx, ny});
+                    }
+                }
+            }
+        }
+        return dest;
+    }
+
+    private static void checkAndEnqueue(BufferedImage img, int x, int y, java.util.Queue<int[]> q, boolean[][] visited) {
+        if (!visited[x][y]) {
+            visited[x][y] = true;
+            if (isDarkBackground(img.getRGB(x, y))) {
+                q.add(new int[]{x, y});
+            }
+        }
+    }
+
+    private static boolean isDarkBackground(int rgb) {
+        int r = (rgb >> 16) & 0xff;
+        int g = (rgb >> 8) & 0xff;
+        int b = rgb & 0xff;
+        return r <= 32 && g <= 32 && b <= 42;
     }
 
     public static BufferedImage getSprite(PropType type) {
@@ -100,7 +163,8 @@ public final class MuseumProps {
         int a = Math.max(0, Math.min(255, (int)(alpha * 255)));
         Color oldColor = g.getColor();
         g.setColor(new Color(0, 0, 0, a));
-        g.fillRoundRect(x + 2, y + 4, w, h, 6, 6);
+        int shadowH = Math.max(8, (int)(h * 0.35));
+        g.fillOval(x + 2, y + h - shadowH / 2, Math.max(4, w - 4), shadowH);
         g.setColor(oldColor);
     }
 
@@ -116,7 +180,23 @@ public final class MuseumProps {
         if (sprite != null) {
             Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            g.drawImage(sprite, x, y, width, height, null);
+
+            if (type == PropType.RUG_RED || type == PropType.RUG_BLUE) {
+                g.drawImage(sprite, x, y, width, height, null);
+            } else {
+                double scale = Math.min((double) width / sprite.getWidth(), (double) height / sprite.getHeight());
+                if (sprite.getHeight() > sprite.getWidth() * 1.2 && height < sprite.getHeight()) {
+                    scale = (double) width / sprite.getWidth();
+                } else if (scale > 1.25) {
+                    scale = Math.min(scale, 1.25);
+                }
+                int drawW = Math.max(1, (int) Math.round(sprite.getWidth() * scale));
+                int drawH = Math.max(1, (int) Math.round(sprite.getHeight() * scale));
+                int drawX = x + (width - drawW) / 2;
+                int drawY = y + height - drawH;
+                g.drawImage(sprite, drawX, drawY, drawW, drawH, null);
+            }
+
             if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
             return true;
         }

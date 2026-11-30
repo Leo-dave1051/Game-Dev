@@ -115,10 +115,10 @@ public final class MuseumLevel {
             points(p(220, 80)),
             strings("Mona Lisa"),
             routes(
-                route("Gallery Sentry", Guard.GuardType.REGULAR, 120, 240, 65, p(120, 240), p(340, 240), p(340, 140), p(120, 140)),
-                route("Atrium Watch", Guard.GuardType.REGULAR, 540, 380, 70, p(540, 380), p(840, 380), p(840, 520), p(540, 520)),
-                route("Foyer Sentry", Guard.GuardType.REGULAR, 120, 460, 65, p(120, 460), p(360, 460), p(360, 530), p(120, 530)),
-                route("Vault Sentinel", Guard.GuardType.REGULAR, 580, 140, 65, p(580, 140), p(840, 140), p(840, 240), p(580, 240))
+                route("Gallery Sentry", Guard.GuardType.REGULAR, 80, 240, 65, p(80, 240), p(260, 240), p(260, 130), p(80, 130)),
+                route("Atrium Watch", Guard.GuardType.REGULAR, 520, 370, 70, p(520, 370), p(860, 370), p(860, 520), p(520, 520)),
+                route("Foyer Sentry", Guard.GuardType.REGULAR, 80, 480, 65, p(80, 480), p(260, 480), p(260, 550), p(80, 550)),
+                route("Vault Sentinel", Guard.GuardType.REGULAR, 520, 140, 65, p(520, 140), p(860, 140), p(860, 240), p(520, 240))
             ),
             hides(hide("Gallery wardrobe", 370, 110, 44, 52), hide("Storage locker", 870, 230, 44, 50)),
             lootItems(
@@ -147,11 +147,11 @@ public final class MuseumLevel {
             points(p(740, 110), p(220, 110), p(1320, 110)),
             strings("The Starry Night", "Marble Garden", "Portrait in Blue"),
             routes(
-                route("West Wing Guard", Guard.GuardType.REGULAR, 160, 260, 72, p(160, 260), p(340, 260), p(340, 680), p(160, 680)),
-                route("East Wing Guard", Guard.GuardType.REGULAR, 1220, 260, 72, p(1220, 260), p(1440, 260), p(1440, 680), p(1220, 680)),
+                route("West Wing Guard", Guard.GuardType.REGULAR, 220, 160, 72, p(220, 160), p(340, 160), p(340, 360), p(220, 360)),
+                route("East Wing Guard", Guard.GuardType.REGULAR, 1200, 200, 72, p(1200, 200), p(1440, 200), p(1440, 380), p(1200, 380)),
                 route("Grand Hall Supervisor", Guard.GuardType.SUPERVISOR, 560, 360, 74, p(560, 360), p(980, 360), p(980, 740), p(560, 740)),
-                route("Grand Hall Sentry", Guard.GuardType.REGULAR, 780, 200, 60, p(780, 200)),
-                route("Vault Corridor Guard", Guard.GuardType.REGULAR, 1240, 580, 68, p(1240, 580), p(1460, 580))
+                route("Grand Hall Sentry", Guard.GuardType.REGULAR, 640, 140, 65, p(640, 140), p(840, 140), p(840, 180), p(640, 180)),
+                route("Vault Corridor Guard", Guard.GuardType.REGULAR, 1200, 600, 68, p(1200, 600), p(1440, 600), p(1440, 740), p(1200, 740))
             ),
             hides(hide("West wardrobe", 220, 340, 46, 52), hide("Restoration cabinet", 1280, 340, 46, 52),
                 hide("East locker", 1420, 560, 44, 50)),
@@ -183,8 +183,8 @@ public final class MuseumLevel {
             points(p(560, 110), p(980, 110), p(220, 110), p(1440, 110)),
             strings("Girl with a Pearl Earring", "Gilded Promise", "Queen at Dusk", "The Royal Seal"),
             routes(
-                route("West Sentinel", Guard.GuardType.ELITE, 180, 220, 80, p(180, 220), p(320, 220), p(320, 740), p(180, 740)),
-                route("Royal Guard", Guard.GuardType.REGULAR, 1320, 220, 75, p(1320, 220), p(1540, 220), p(1540, 740), p(1320, 740)),
+                route("West Sentinel", Guard.GuardType.ELITE, 240, 160, 80, p(240, 160), p(340, 160), p(340, 380), p(240, 380)),
+                route("Royal Guard", Guard.GuardType.REGULAR, 1300, 220, 75, p(1300, 220), p(1540, 220), p(1540, 400), p(1300, 400)),
                 route("Throne Room Supervisor", Guard.GuardType.SUPERVISOR, 520, 440, 78, p(520, 440), p(680, 440), p(680, 780), p(520, 780)),
                 route("Curator Vance", Guard.GuardType.CURATOR, 860, 220, 70, p(860, 220), p(1140, 220), p(1140, 420), p(860, 420))
             ),
@@ -216,8 +216,8 @@ public final class MuseumLevel {
             points(p(640, 110), p(1080, 110), p(220, 110), p(1520, 110)),
             strings("The Great Wave off Kanagawa", "The Bronze Oracle", "Amber Dynasty", "River of Kings", "Hidden Pharaoh"),
             routes(
-                route("Antiquities Guard", Guard.GuardType.REGULAR, 200, 240, 70, p(200, 240), p(380, 240), p(380, 780), p(200, 780)),
-                route("Pillar Hall Elite", Guard.GuardType.ELITE, 580, 240, 78, p(580, 240), p(820, 240), p(820, 800), p(580, 800)),
+                route("Antiquities Guard", Guard.GuardType.REGULAR, 260, 160, 70, p(260, 160), p(380, 160), p(380, 400), p(260, 400)),
+                route("Pillar Hall Elite", Guard.GuardType.ELITE, 700, 260, 78, p(700, 260), p(820, 260), p(820, 420), p(700, 420)),
                 route("Lower Gallery Supervisor", Guard.GuardType.SUPERVISOR, 940, 340, 74, p(940, 340), p(1240, 340), p(1240, 800), p(940, 800)),
                 route("East Sentinel", Guard.GuardType.ELITE, 1400, 240, 78, p(1400, 240), p(1640, 240), p(1640, 780), p(1400, 780))
             ),
@@ -250,7 +250,7 @@ public final class MuseumLevel {
             points(p(720, 110), p(1200, 110), p(240, 110), p(1680, 110)),
             strings("The Scream", "New City", "After the Rain", "Glass Horizon", "The Last Original"),
             routes(
-                route("North Elite", Guard.GuardType.ELITE, 220, 240, 80, p(220, 240), p(420, 240), p(420, 860), p(220, 860)),
+                route("North Elite", Guard.GuardType.ELITE, 100, 200, 80, p(100, 200), p(420, 200), p(420, 460), p(100, 460)),
                 route("Modern East Sentinel", Guard.GuardType.ELITE, 1500, 240, 82, p(1500, 240), p(1780, 240), p(1780, 860), p(1500, 860)),
                 route("Sculpture Hall Supervisor", Guard.GuardType.SUPERVISOR, 600, 380, 80, p(600, 380), p(900, 380), p(900, 860), p(600, 860)),
                 route("Upper Security Elite", Guard.GuardType.ELITE, 1040, 240, 82, p(1040, 240), p(1360, 240), p(1360, 480), p(1040, 480)),
@@ -349,9 +349,9 @@ public final class MuseumLevel {
         switch (levelId) {
             case 0:
                 return Arrays.asList(
-                    new InteractiveDoor.Data(1, "Atrium Archway Door", 304, 460, 96, 20, true),
-                    new InteractiveDoor.Data(2, "Workshop Corridor Door", 700, 270, 20, 90, false),
-                    new InteractiveDoor.Data(3, "Storage Vault Door", 980, 350, 20, 110, false)
+                    new InteractiveDoor.Data(1, "Atrium Archway Door", 446, 415, 24, 85, false),
+                    new InteractiveDoor.Data(2, "Gallery Foyer Door", 174, 308, 100, 20, true),
+                    new InteractiveDoor.Data(3, "Vault Corridor Door", 648, 308, 100, 20, true)
                 );
             case 1:
                 return Arrays.asList(

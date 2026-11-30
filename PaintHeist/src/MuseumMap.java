@@ -533,35 +533,35 @@ public final class MuseumMap {
             for (int y = 75; y < mapH - 45; y += 32) {
                 for (int x = 24; x < mapW - 24; x += 32) {
                     if (x >= 450 && y >= 310) {
-                        // Sculpture Atrium: Polished Marble Checkerboard Floor
+                        // Sculpture Atrium: Warm Polished Stone / Classical Museum Pavers
                         boolean alt = ((x / 32 + y / 32) & 1) == 0;
                         if (alt) {
-                            g.setColor(new Color(225, 222, 215)); // Ivory Marble
+                            g.setColor(new Color(220, 216, 206)); // Soft Ivory Limestone
                             g.fillRect(x, y, 32, 32);
-                            g.setColor(new Color(248, 248, 242, 110));
-                            g.fillRect(x + 2, y + 2, 10, 8); // Specular gloss
+                            g.setColor(new Color(245, 243, 238, 70));
+                            g.fillRect(x + 2, y + 2, 8, 6); // Subtle surface sheen
                         } else {
-                            g.setColor(new Color(65, 68, 76)); // Slate Dark Marble
+                            g.setColor(new Color(196, 190, 180)); // Warm Grey Travertine
                             g.fillRect(x, y, 32, 32);
-                            g.setColor(new Color(88, 92, 102, 80));
-                            g.drawLine(x + 4, y + 4, x + 24, y + 24); // Marble vein
+                            g.setColor(new Color(182, 175, 164, 60));
+                            g.drawLine(x + 4, y + 4, x + 20, y + 20); // Subtle natural vein
                         }
-                        g.setColor(new Color(36, 38, 44, 140));
+                        g.setColor(new Color(165, 158, 148, 90)); // Soft stone grout
                         g.drawRect(x, y, 32, 32);
                     } else {
-                        // Galleries & Vaults: Rich Parquet Oak Flooring
+                        // Galleries & Vaults: Rich Warm Herringbone Parquet
                         boolean alt = ((x / 32 + y / 32) & 1) == 0;
-                        Color woodA = new Color(136, 92, 60);
-                        Color woodB = new Color(118, 77, 48);
+                        Color woodA = new Color(134, 94, 62);
+                        Color woodB = new Color(122, 82, 52);
                         g.setColor(alt ? woodA : woodB);
                         g.fillRect(x, y, 32, 32);
-                        // Parquet plank details
-                        g.setColor(new Color(82, 50, 30, 85));
+                        // Subtle parquet plank grain
+                        g.setColor(new Color(88, 56, 34, 45));
                         g.drawLine(x, y + 10, x + 32, y + 10);
                         g.drawLine(x, y + 21, x + 32, y + 21);
-                        g.setColor(new Color(175, 128, 86, 65));
+                        g.setColor(new Color(165, 120, 80, 40));
                         g.drawLine(x + 2, y + 2, x + 22, y + 2);
-                        g.setColor(new Color(45, 28, 18, 110));
+                        g.setColor(new Color(65, 42, 26, 65)); // Soft wood seam
                         g.drawRect(x, y, 32, 32);
                     }
                 }
@@ -575,9 +575,9 @@ public final class MuseumMap {
                     g.setColor(((x / 40 + y / 40) & 1) == 0
                         ? level.getFloorA() : level.getFloorB());
                     g.fillRect(x, y, 40, 40);
-                    g.setColor(new Color(48, 40, 42, 100));
+                    g.setColor(new Color(48, 40, 42, 60));
                     g.drawRect(x, y, 40, 40);
-                    g.setColor(new Color(178, 137, 97, 75));
+                    g.setColor(new Color(178, 137, 97, 50));
                     g.drawLine(x + 4, y + 4, x + 12, y + 4);
                 }
             }
