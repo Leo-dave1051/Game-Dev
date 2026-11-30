@@ -1,0 +1,115 @@
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.EnumMap;
+import java.util.Map;
+import javax.imageio.ImageIO;
+
+public final class MuseumProps {
+
+    public enum PropType {
+        CABINET_VASE,
+        CABINET_CROWN,
+        STATUE_MARBLE,
+        STATUE_LION,
+        BENCH_RED,
+        TABLE_DESK,
+        WARDROBE_OAK,
+        PLANT_FICUS,
+        PLANT_URN,
+        ROPE_BARRIER,
+        RUG_RED,
+        RUG_BLUE,
+        SECURITY_PANEL,
+        CAMERA_WALL
+    }
+
+    private static BufferedImage propsSheet;
+    private static final Map<PropType, BufferedImage> SPRITE_CACHE = new EnumMap<>(PropType.class);
+    private static final Map<PropType, Rectangle> RECT_MAP = new EnumMap<>(PropType.class);
+
+    static {
+        // Pixel coordinates sampled from assets/museum_props.png (1024x682)
+        RECT_MAP.put(PropType.CABINET_VASE,    new Rectangle(25, 48, 48, 68));
+        RECT_MAP.put(PropType.CABINET_CROWN,   new Rectangle(366, 52, 92, 64));
+        RECT_MAP.put(PropType.STATUE_MARBLE,   new Rectangle(102, 160, 38, 95));
+        RECT_MAP.put(PropType.STATUE_LION,     new Rectangle(245, 180, 70, 75));
+        RECT_MAP.put(PropType.BENCH_RED,       new Rectangle(610, 54, 85, 62));
+        RECT_MAP.put(PropType.TABLE_DESK,      new Rectangle(848, 180, 64, 75));
+        RECT_MAP.put(PropType.WARDROBE_OAK,    new Rectangle(190, 322, 45, 72));
+        RECT_MAP.put(PropType.PLANT_FICUS,     new Rectangle(412, 150, 43, 105));
+        RECT_MAP.put(PropType.PLANT_URN,       new Rectangle(615, 155, 57, 100));
+        RECT_MAP.put(PropType.ROPE_BARRIER,    new Rectangle(325, 330, 140, 60));
+        RECT_MAP.put(PropType.RUG_RED,         new Rectangle(530, 325, 80, 70));
+        RECT_MAP.put(PropType.RUG_BLUE,        new Rectangle(625, 325, 55, 70));
+        RECT_MAP.put(PropType.SECURITY_PANEL,  new Rectangle(480, 578, 38, 77));
+        RECT_MAP.put(PropType.CAMERA_WALL,     new Rectangle(40, 440, 36, 40));
+    }
+
+    public static synchronized void loadAssets() {
+        if (propsSheet != null) return;
+        try {
+            File file = new File("assets/museum_props.png");
+            if (!file.exists()) {
+                file = new File("PaintHeist/assets/museum_props.png");
+            }
+            if (file.exists()) {
+                propsSheet = ImageIO.read(file);
+            }
+        } catch (Exception e) {
+            System.err.println("Warning: Unable to load assets/museum_props.png: " + e.getMessage());
+        }
+
+        for (Map.Entry<PropType, Rectangle> entry : RECT_MAP.entrySet()) {
+            PropType type = entry.getKey();
+            Rectangle r = entry.getValue();
+            if (propsSheet != null && r.x + r.width <= propsSheet.getWidth() && r.y + r.height <= propsSheet.getHeight()) {
+                SPRITE_CACHE.put(type, propsSheet.getSubimage(r.x, r.y, r.width, r.height));
+            } else {
+                // Fallback procedural placeholder
+                BufferedImage fallback = new BufferedImage(Math.max(1, r.width), Math.max(1, r.height), BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g = fallback.createGraphics();
+                g.setColor(new Color(110, 85, 60));
+                g.fillRect(0, 0, r.width, r.height);
+                g.setColor(new Color(255, 215, 100));
+                g.drawRect(0, 0, r.width - 1, r.height - 1);
+                g.dispose();
+                SPRITE_CACHE.put(type, fallback);
+            }
+        }
+    }
+
+    public static BufferedImage getSprite(PropType type) {
+        if (propsSheet == null || !SPRITE_CACHE.containsKey(type)) {
+            loadAssets();
+        }
+        return SPRITE_CACHE.get(type);
+    }
+
+    public static void drawShadow(Graphics2D g, int centerX, int bottomY, int radiusX, int radiusY) {
+        Color oldColor = g.getColor();
+        g.setColor(new Color(0, 0, 0, 95));
+        g.fillOval(centerX - radiusX, bottomY - radiusY / 2, radiusX * 2, radiusY);
+        g.setColor(oldColor);
+    }
+
+    public static void drawProp(Graphics2D g, PropType type, int x, int y) {
+        BufferedImage sprite = getSprite(type);
+        if (sprite != null) {
+            g.drawImage(sprite, x, y, null);
+        }
+    }
+
+    public static void drawProp(Graphics2D g, PropType type, int x, int y, int width, int height) {
+        BufferedImage sprite = getSprite(type);
+        if (sprite != null) {
+            Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(sprite, x, y, width, height, null);
+            if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
+        }
+    }
+}
