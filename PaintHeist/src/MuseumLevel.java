@@ -97,31 +97,33 @@ public final class MuseumLevel {
 
         levels.add(new MuseumLevel(
             0, "The Classic Gallery", "EASY", "Explore the rooms, secure the clock & donation box, and forge the Mona Lisa",
-            new Color(125, 91, 70), new Color(114, 81, 65), 240, 1360, 800,
-            p(55, 680),
+            new Color(125, 91, 70), new Color(114, 81, 65), 240, 980, 620,
+            p(60, 520),
             rects(
-                r(24, 460, 280, 20), r(400, 460, 280, 20),
-                r(700, 70, 20, 200), r(700, 360, 20, 400),
-                r(980, 70, 20, 280), r(980, 460, 20, 300),
-                r(240, 190, 20, 150), r(480, 190, 20, 150)
+                // Vertical dividing wall at x = 450
+                r(450, 75, 18, 110), r(450, 275, 18, 135), r(450, 500, 18, 80),
+                // Horizontal dividing wall at y = 310
+                r(24, 310, 150, 18), r(274, 310, 176, 18),
+                r(468, 310, 180, 18), r(748, 310, 208, 18)
             ),
-            rects(r(120, 280, 90, 40), r(360, 280, 100, 40), r(820, 220, 90, 40)),
-            rects(r(80, 560, 60, 24), r(480, 560, 60, 24), r(820, 560, 60, 24)),
-            rects(r(350, 490, 26, 36)),
-            rects(r(980, 240, 8, 110)), rects(r(692, 140, 24, 28)),
-            points(p(42, 700), p(1280, 700)),
-            points(p(340, 110)),
+            rects(r(100, 190, 80, 36), r(320, 190, 80, 36), r(620, 160, 80, 40)),
+            rects(r(80, 420, 60, 24), r(680, 370, 60, 24)),
+            rects(r(580, 440, 60, 50), r(780, 440, 40, 60)),
+            rects(),
+            rects(r(944, 430, 20, 36)),
+            points(p(42, 540), p(920, 540)),
+            points(p(220, 80)),
             strings("Mona Lisa"),
             routes(
-                route("Atrium Guard", 188, 180, 70, p(188, 180), p(520, 180), p(520, 380), p(188, 380)),
-                route("Renaissance Sentry", Guard.GuardType.REGULAR, 780, 150, 60, p(780, 150)),
-                route("Workshop Guard", 840, 480, 70, p(840, 480), p(1220, 480), p(1220, 640), p(840, 640)),
-                route("Foyer Watch", 440, 600, 68, p(440, 600), p(660, 600), p(660, 720), p(440, 720))
+                route("Gallery Sentry", Guard.GuardType.REGULAR, 120, 240, 65, p(120, 240), p(340, 240), p(340, 140), p(120, 140)),
+                route("Atrium Watch", Guard.GuardType.REGULAR, 540, 380, 70, p(540, 380), p(840, 380), p(840, 520), p(540, 520)),
+                route("Foyer Sentry", Guard.GuardType.REGULAR, 120, 460, 65, p(120, 460), p(360, 460), p(360, 530), p(120, 530)),
+                route("Vault Sentinel", Guard.GuardType.REGULAR, 580, 140, 65, p(580, 140), p(840, 140), p(840, 240), p(580, 240))
             ),
-            hides(hide("Gallery wardrobe", 220, 380, 46, 52), hide("Workshop cabinet", 880, 380, 46, 52), hide("Storage locker", 1180, 620, 46, 52)),
+            hides(hide("Gallery wardrobe", 370, 110, 44, 52), hide("Storage locker", 870, 230, 44, 50)),
             lootItems(
-                new MuseumLoot(1, "Museum Donation Box", MuseumLoot.LootType.DONATION_BOX, 240, 640, 180),
-                new MuseumLoot(2, "Antique Silver Clock", MuseumLoot.LootType.CLOCK, 1080, 180, 250)
+                new MuseumLoot(1, "Museum Donation Box", MuseumLoot.LootType.DONATION_BOX, 180, 520, 180),
+                new MuseumLoot(2, "Antique Silver Clock", MuseumLoot.LootType.CLOCK, 820, 140, 250)
             )
         ));
 
@@ -436,7 +438,7 @@ public final class MuseumLevel {
         switch (id) {
             case 0:
                 return Collections.singletonList(
-                    new CameraData("Gallery Entry Camera", 272, 127, 180, 38, 205, 0.65, 1.15));
+                    new CameraData("Vault Security Camera", 910, 85, 200, 70, 350, 0.7, 0.9));
             case 1:
                 return Collections.singletonList(
                     new CameraData("Grand Hall Camera", 470, 96, 90, 50, 235, 0.72, 0.95));
@@ -454,6 +456,39 @@ public final class MuseumLevel {
                     new CameraData("East Security Camera", 910, 290, 180, 42, 270, 0.9, 0.7));
             default:
                 return Collections.emptyList();
+        }
+    }
+
+    public List<Rectangle> getTables() {
+        switch (id) {
+            case 0:
+                return Collections.singletonList(r(680, 480, 64, 45));
+            case 1:
+                return Arrays.asList(r(600, 320, 64, 45), r(880, 320, 64, 45));
+            default:
+                return Arrays.asList(r(600, 320, 64, 45));
+        }
+    }
+
+    public List<Rectangle> getFoliage() {
+        switch (id) {
+            case 0:
+                return Arrays.asList(r(520, 380, 42, 50), r(860, 490, 42, 50));
+            case 1:
+                return Arrays.asList(r(440, 200, 42, 50), r(1100, 200, 42, 50));
+            default:
+                return Arrays.asList(r(440, 200, 42, 50));
+        }
+    }
+
+    public List<Rectangle> getFusePanels() {
+        switch (id) {
+            case 0:
+                return Collections.singletonList(r(944, 430, 20, 36));
+            case 1:
+                return Collections.singletonList(r(1104, 430, 20, 36));
+            default:
+                return Collections.singletonList(r(944, 430, 20, 36));
         }
     }
 

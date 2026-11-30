@@ -1299,6 +1299,20 @@ public class GamePanel extends JPanel {
         int y = painting.getY();
         int w = MuseumMap.Painting.WIDTH;
         int h = MuseumMap.Painting.HEIGHT;
+
+        // Ambient radial spotlight pool above and around the painting
+        int centerX = x + w / 2;
+        int centerY = y + h / 2;
+        java.awt.Paint oldPaint = g.getPaint();
+        RadialGradientPaint spotlight = new RadialGradientPaint(
+            centerX, centerY + 10, 80f,
+            new float[]{0.0f, 0.45f, 1.0f},
+            new Color[]{new Color(255, 238, 185, 60), new Color(255, 225, 140, 22), new Color(0, 0, 0, 0)}
+        );
+        g.setPaint(spotlight);
+        g.fillOval(centerX - 80, centerY - 45, 160, 120);
+        g.setPaint(oldPaint);
+
         g.setColor(new Color(0, 0, 0, 95));
         g.fillRect(x - 5, y - 4, w + 10, h + 11);
         g.setColor(new Color(92, 54, 37));

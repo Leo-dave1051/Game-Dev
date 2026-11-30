@@ -63,6 +63,8 @@ public final class MuseumMap {
         copyInto(level.getCases(), cases);
         copyInto(level.getBenches(), benches);
         copyInto(level.getStatues(), statues);
+        copyInto(level.getTables(), tables);
+        copyInto(level.getFoliage(), foliage);
         copyInto(level.getLasers(), lasers);
         copyInto(level.getSwitches(), switches);
         for (LaserBarrier.Data data : level.getLaserPatterns()) laserBarriers.add(data.createBarrier());
@@ -72,6 +74,7 @@ public final class MuseumMap {
         copyInto(cases, solids);
         copyInto(benches, solids);
         copyInto(statues, solids);
+        copyInto(tables, solids);
         for (Point exit : level.getExits()) exits.add(new Rectangle(exit.x, exit.y, 38, 58));
         for (int i = 0; i < level.getPaintingCount(); i++) {
             Point position = level.getPaintingPositions().get(i);
@@ -110,6 +113,30 @@ public final class MuseumMap {
     public List<Rectangle> getSwitches() { return Collections.unmodifiableList(switches); }
     public List<Rectangle> getTables() { return Collections.unmodifiableList(tables); }
     public List<Rectangle> getFoliage() { return Collections.unmodifiableList(foliage); }
+    public List<Rectangle> getStatues() { return Collections.unmodifiableList(statues); }
+    public List<Rectangle> getCases() { return Collections.unmodifiableList(cases); }
+    public List<Rectangle> getBenches() { return Collections.unmodifiableList(benches); }
+    public List<Rectangle> getFusePanels() { return Collections.unmodifiableList(level.getFusePanels()); }
+    public Point getPlayerStart() { return level.getPlayerStart(); }
+    public List<SecurityCamera> getCameras() {
+        List<SecurityCamera> cams = new ArrayList<>();
+        for (MuseumLevel.CameraData cd : level.getCameras()) {
+            cams.add(new SecurityCamera(cd.getName(), cd.getX(), cd.getY(), cd.getFacing(), cd.getSweep(), cd.getRadius(), cd.getSpeed(), cd.getDetectionSeconds()));
+        }
+        return cams;
+    }
+    public List<Guard> getGuards() {
+        List<Guard> list = new ArrayList<>();
+        for (MuseumLevel.GuardRoute route : level.getGuards()) {
+            Point pos = route.getStart();
+            list.add(new Guard(route.getName(), route.getGuardType(), pos.x, pos.y, route.getSpeed(), route.getWaypoints().toArray(new Point[0])));
+        }
+        return list;
+    }
+    public boolean isWalkable(int x, int y) {
+        if (x < 15 || y < 15 || x >= getWidth() - 15 || y >= getHeight() - 15) return false;
+        return !isBlocked(new Rectangle(x - 8, y - 8, 16, 16));
+    }
     public void addStatueForTest(Rectangle r) { statues.add(r); }
     public void addTableForTest(Rectangle r) { tables.add(r); }
     public void addFoliageForTest(Rectangle r) { foliage.add(r); }
@@ -497,26 +524,87 @@ public final class MuseumMap {
         int mapH = getHeight();
         BufferedImage layer = new BufferedImage(mapW, mapH, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = layer.createGraphics();
-        g.setColor(level.getFloorA().darker());
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(24, 20, 26));
         g.fillRect(0, 0, mapW, mapH);
-        for (int y = 75; y < mapH - 45; y += 40) {
-            for (int x = 24; x < mapW - 24; x += 40) {
-                g.setColor(((x / 40 + y / 40) & 1) == 0
-                    ? level.getFloorA() : level.getFloorB());
-                g.fillRect(x, y, 40, 40);
-                g.setColor(new Color(48, 40, 42, 100));
-                g.drawRect(x, y, 40, 40);
-                g.setColor(new Color(178, 137, 97, 75));
-                g.drawLine(x + 4, y + 4, x + 12, y + 4);
+
+        if (level.getId() == 0) {
+            // Elegant Multi-Wing Flooring for Level 0
+            for (int y = 75; y < mapH - 45; y += 32) {
+                for (int x = 24; x < mapW - 24; x += 32) {
+                    if (x >= 450 && y >= 310) {
+                        // Sculpture Atrium: Polished Marble Checkerboard Floor
+                        boolean alt = ((x / 32 + y / 32) & 1) == 0;
+                        if (alt) {
+                            g.setColor(new Color(225, 222, 215)); // Ivory Marble
+                            g.fillRect(x, y, 32, 32);
+                            g.setColor(new Color(248, 248, 242, 110));
+                            g.fillRect(x + 2, y + 2, 10, 8); // Specular gloss
+                        } else {
+                            g.setColor(new Color(65, 68, 76)); // Slate Dark Marble
+                            g.fillRect(x, y, 32, 32);
+                            g.setColor(new Color(88, 92, 102, 80));
+                            g.drawLine(x + 4, y + 4, x + 24, y + 24); // Marble vein
+                        }
+                        g.setColor(new Color(36, 38, 44, 140));
+                        g.drawRect(x, y, 32, 32);
+                    } else {
+                        // Galleries & Vaults: Rich Parquet Oak Flooring
+                        boolean alt = ((x / 32 + y / 32) & 1) == 0;
+                        Color woodA = new Color(136, 92, 60);
+                        Color woodB = new Color(118, 77, 48);
+                        g.setColor(alt ? woodA : woodB);
+                        g.fillRect(x, y, 32, 32);
+                        // Parquet plank details
+                        g.setColor(new Color(82, 50, 30, 85));
+                        g.drawLine(x, y + 10, x + 32, y + 10);
+                        g.drawLine(x, y + 21, x + 32, y + 21);
+                        g.setColor(new Color(175, 128, 86, 65));
+                        g.drawLine(x + 2, y + 2, x + 22, y + 2);
+                        g.setColor(new Color(45, 28, 18, 110));
+                        g.drawRect(x, y, 32, 32);
+                    }
+                }
             }
+            // Decorative rugs
+            drawRedRug(g, 180, 115, 80, 110);
+            drawBlueRug(g, 620, 395, 140, 90);
+        } else {
+            for (int y = 75; y < mapH - 45; y += 40) {
+                for (int x = 24; x < mapW - 24; x += 40) {
+                    g.setColor(((x / 40 + y / 40) & 1) == 0
+                        ? level.getFloorA() : level.getFloorB());
+                    g.fillRect(x, y, 40, 40);
+                    g.setColor(new Color(48, 40, 42, 100));
+                    g.drawRect(x, y, 40, 40);
+                    g.setColor(new Color(178, 137, 97, 75));
+                    g.drawLine(x + 4, y + 4, x + 12, y + 4);
+                }
+            }
+            drawRug(g, mapW / 2 - 125, mapH / 2 - 43, 250, 86);
         }
-        drawRug(g, mapW / 2 - 125, mapH / 2 - 43, 250, 86);
+
         drawCases(g);
         drawBenches(g);
         drawStatues(g);
+        drawTables(g);
+        drawFoliage(g);
+        drawFusePanels(g);
         drawWalls(g);
         g.dispose();
         return layer;
+    }
+
+    private void drawRedRug(Graphics2D g, int x, int y, int width, int height) {
+        if (!MuseumProps.drawProp(g, MuseumProps.PropType.RUG_RED, x, y, width, height)) {
+            drawRug(g, x, y, width, height);
+        }
+    }
+
+    private void drawBlueRug(Graphics2D g, int x, int y, int width, int height) {
+        if (!MuseumProps.drawProp(g, MuseumProps.PropType.RUG_BLUE, x, y, width, height)) {
+            drawRug(g, x, y, width, height);
+        }
     }
 
     private void drawRug(Graphics2D g, int x, int y, int width, int height) {
@@ -531,45 +619,98 @@ public final class MuseumMap {
 
     private void drawCases(Graphics2D g) {
         for (Rectangle r : cases) {
-            g.setColor(new Color(0, 0, 0, 100));
-            g.fillRect(r.x + 5, r.y + 6, r.width, r.height);
-            g.setColor(new Color(73, 47, 37));
-            g.fillRect(r.x - 3, r.y - 3, r.width + 6, r.height + 6);
-            g.setColor(new Color(174, 116, 62));
-            g.fillRect(r.x, r.y, r.width, r.height);
-            g.setColor(new Color(112, 157, 157, 155));
-            g.fillRect(r.x + 6, r.y + 6, r.width - 12, r.height - 12);
-            g.setColor(new Color(237, 204, 139));
-            g.fillRect(r.x + 7, r.y + 5, r.width - 14, 3);
-            g.setColor(new Color(218, 181, 100));
-            g.fillRect(r.x + r.width / 2 - 5, r.y + r.height / 2 - 4, 10, 8);
+            MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.45f);
+            MuseumProps.PropType type = (r.width >= 70) ? MuseumProps.PropType.CABINET_CROWN : MuseumProps.PropType.CABINET_VASE;
+            if (!MuseumProps.drawProp(g, type, r.x, r.y, r.width, r.height)) {
+                g.setColor(new Color(0, 0, 0, 100));
+                g.fillRect(r.x + 5, r.y + 6, r.width, r.height);
+                g.setColor(new Color(73, 47, 37));
+                g.fillRect(r.x - 3, r.y - 3, r.width + 6, r.height + 6);
+                g.setColor(new Color(174, 116, 62));
+                g.fillRect(r.x, r.y, r.width, r.height);
+                g.setColor(new Color(112, 157, 157, 155));
+                g.fillRect(r.x + 6, r.y + 6, r.width - 12, r.height - 12);
+                g.setColor(new Color(237, 204, 139));
+                g.fillRect(r.x + 7, r.y + 5, r.width - 14, 3);
+                g.setColor(new Color(218, 181, 100));
+                g.fillRect(r.x + r.width / 2 - 5, r.y + r.height / 2 - 4, 10, 8);
+            }
         }
     }
 
     private void drawBenches(Graphics2D g) {
         for (Rectangle r : benches) {
-            g.setColor(new Color(0, 0, 0, 90));
-            g.fillRect(r.x + 4, r.y + 6, r.width, r.height);
-            g.setColor(new Color(74, 47, 38));
-            g.fillRect(r.x, r.y + 4, r.width, r.height - 7);
-            g.setColor(new Color(147, 92, 55));
-            g.fillRect(r.x + 2, r.y + 2, r.width - 4, r.height - 9);
-            g.setColor(new Color(211, 157, 91));
-            g.fillRect(r.x + 5, r.y + 5, r.width - 10, 3);
+            MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.45f);
+            if (!MuseumProps.drawProp(g, MuseumProps.PropType.BENCH_RED, r.x, r.y, r.width, r.height)) {
+                g.setColor(new Color(0, 0, 0, 90));
+                g.fillRect(r.x + 4, r.y + 6, r.width, r.height);
+                g.setColor(new Color(74, 47, 38));
+                g.fillRect(r.x, r.y + 4, r.width, r.height - 7);
+                g.setColor(new Color(147, 92, 55));
+                g.fillRect(r.x + 2, r.y + 2, r.width - 4, r.height - 9);
+                g.setColor(new Color(211, 157, 91));
+                g.fillRect(r.x + 5, r.y + 5, r.width - 10, 3);
+            }
         }
     }
 
     private void drawStatues(Graphics2D g) {
         for (Rectangle r : statues) {
-            g.setColor(new Color(0, 0, 0, 115));
-            g.fillOval(r.x - 3, r.y + r.height - 4, r.width + 8, 10);
-            g.setColor(new Color(124, 120, 108));
-            g.fillRect(r.x + 5, r.y + 12, r.width - 10, r.height - 12);
-            g.fillOval(r.x + 3, r.y + 2, r.width - 6, 20);
-            g.setColor(new Color(189, 176, 142));
-            g.fillRect(r.x + 8, r.y + 6, r.width - 16, 5);
-            g.setColor(new Color(81, 77, 73));
-            g.fillRect(r.x + 3, r.y + r.height - 5, r.width - 6, 5);
+            MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.5f);
+            MuseumProps.PropType type = (r.width >= 50) ? MuseumProps.PropType.STATUE_LION : MuseumProps.PropType.STATUE_MARBLE;
+            if (!MuseumProps.drawProp(g, type, r.x, r.y, r.width, r.height)) {
+                g.setColor(new Color(0, 0, 0, 115));
+                g.fillOval(r.x - 3, r.y + r.height - 4, r.width + 8, 10);
+                g.setColor(new Color(124, 120, 108));
+                g.fillRect(r.x + 5, r.y + 12, r.width - 10, r.height - 12);
+                g.fillOval(r.x + 3, r.y + 2, r.width - 6, 20);
+                g.setColor(new Color(189, 176, 142));
+                g.fillRect(r.x + 8, r.y + 6, r.width - 16, 5);
+                g.setColor(new Color(81, 77, 73));
+                g.fillRect(r.x + 3, r.y + r.height - 5, r.width - 6, 5);
+            }
+        }
+    }
+
+    private void drawTables(Graphics2D g) {
+        for (Rectangle r : tables) {
+            MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.45f);
+            if (!MuseumProps.drawProp(g, MuseumProps.PropType.TABLE_DESK, r.x, r.y, r.width, r.height)) {
+                g.setColor(new Color(88, 56, 42));
+                g.fillRect(r.x, r.y, r.width, r.height);
+                g.setColor(new Color(145, 96, 62));
+                g.fillRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6);
+                g.setColor(new Color(210, 165, 105));
+                g.drawRect(r.x + 3, r.y + 3, r.width - 7, r.height - 7);
+            }
+        }
+    }
+
+    private void drawFoliage(Graphics2D g) {
+        for (Rectangle r : foliage) {
+            MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.4f);
+            if (!MuseumProps.drawProp(g, MuseumProps.PropType.PLANT_FICUS, r.x, r.y, r.width, r.height)) {
+                g.setColor(new Color(35, 78, 45));
+                g.fillOval(r.x, r.y, r.width, r.height);
+                g.setColor(new Color(60, 120, 68));
+                g.fillOval(r.x + 4, r.y + 4, r.width - 8, r.height - 8);
+                g.setColor(new Color(105, 168, 95));
+                g.fillOval(r.x + 8, r.y + 8, r.width - 16, r.height - 16);
+            }
+        }
+    }
+
+    private void drawFusePanels(Graphics2D g) {
+        for (Rectangle r : level.getFusePanels()) {
+            MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.4f);
+            if (!MuseumProps.drawProp(g, MuseumProps.PropType.SECURITY_PANEL, r.x, r.y, r.width, r.height)) {
+                g.setColor(new Color(45, 48, 54));
+                g.fillRect(r.x, r.y, r.width, r.height);
+                g.setColor(new Color(88, 95, 105));
+                g.fillRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
+                g.setColor(new Color(40, 215, 120));
+                g.fillRect(r.x + 4, r.y + 6, r.width - 8, 4);
+            }
         }
     }
 
@@ -698,12 +839,16 @@ public final class MuseumMap {
 
     private void drawWalls(Graphics2D g) {
         for (Rectangle wall : solids) {
-            if (cases.contains(wall) || benches.contains(wall) || statues.contains(wall)) continue;
+            if (cases.contains(wall) || benches.contains(wall) || statues.contains(wall) || tables.contains(wall)) continue;
+            g.setColor(new Color(0, 0, 0, 80));
+            g.fillRect(wall.x + 3, wall.y + 3, wall.width, wall.height);
             g.setColor(new Color(31, 28, 35));
             g.fillRect(wall.x, wall.y, wall.width, wall.height);
-            g.setColor(new Color(103, 72, 57));
+            g.setColor(new Color(112, 80, 62));
             g.fillRect(wall.x, wall.y, wall.width, Math.min(5, wall.height));
-            g.setColor(new Color(61, 48, 48));
+            g.setColor(new Color(165, 120, 85, 90));
+            g.drawLine(wall.x + 1, wall.y + 1, wall.x + wall.width - 2, wall.y + 1);
+            g.setColor(new Color(55, 42, 42));
             g.drawRect(wall.x, wall.y, wall.width, wall.height);
         }
         for (int i = 0; i < exits.size(); i++) {
