@@ -618,23 +618,29 @@ public final class GameWorld {
                 if (guard.isInspectingArt() && guard.getInspectingPainting() == painting) {
                     if (guard.getInspectProgress() >= 1.0) {
                         painting.guardInspected = true;
-                        String rank = (painting.getQuality() >= 90) ? "S" : (painting.getQuality() >= 75) ? "A" : (painting.getQuality() >= 60) ? "B" : "C";
-                        if ("S".equals(rank) || "A".equals(rank)) {
+                        int passThreshold = (guard.getGuardType() == Guard.GuardType.CURATOR) ? 85 : 80;
+                        if (painting.getQuality() >= passThreshold) {
                             painting.guardAdmired = true;
-                            guard.reactToForgeryRank(rank);
+                            String praise = (guard.getGuardType() == Guard.GuardType.CURATOR)
+                                ? "★ Exceptional provenance and glaze!" : "★ Magnificent! A true masterwork!";
+                            guard.setSpeechBubble(praise, new java.awt.Color(70, 240, 130), 3.5);
+                            guard.finishArtInspection(true);
                             suspicion = Math.max(0, suspicion - 10);
                             SoundEffects.play(SoundEffects.Cue.CLICK);
                             showMessage(guard.getName() + " inspected '" + painting.getName() + "': Fooled by master forgery! Suspicion dropped.", 3.5);
-                        } else if ("B".equals(rank)) {
+                        } else if (painting.getQuality() >= 60) {
                             painting.guardSuspected = true;
-                            guard.reactToForgeryRank(rank);
+                            guard.setSpeechBubble("❓ Hmm... something looks odd here...", new java.awt.Color(255, 215, 80), 3.5);
+                            guard.finishArtInspection(false);
+                            guard.setSearchTarget(guard.getX(), guard.getY());
                             suspicion = Math.min(100, suspicion + 14);
                             SoundEffects.play(SoundEffects.Cue.ALERT);
                             showMessage("Guard inspected '" + painting.getName() + "': Suspicious brushwork! Guard investigating area.", 3.5);
                         } else {
                             painting.guardAlarmed = true;
                             painting.discovered = true;
-                            guard.reactToForgeryRank(rank);
+                            guard.setSpeechBubble("🚨 COUNTERFEIT! THIS IS A FAKE!!", new java.awt.Color(255, 80, 80), 4.0);
+                            guard.finishArtInspection(false);
                             suspicion = Math.min(100, suspicion + 45);
                             alertNearestGuardToFake(painting);
                             guard.setSearchTarget(playerX, playerY);

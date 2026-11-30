@@ -92,28 +92,19 @@ public class CaptureOverhaulScreens {
         cg.dispose();
         canvasField.set(panel, fakeCanvas);
 
-        Field toolField = GamePanel.class.getDeclaredField("forgeryTool");
-        toolField.setAccessible(true);
-        Class<?> toolEnum = Class.forName("GamePanel$StudioTool");
-        toolField.set(panel, Enum.valueOf((Class<Enum>) toolEnum, "GRADIENT"));
-
-        Field stepField = GamePanel.class.getDeclaredField("forgeryWorkflowStep");
-        stepField.setAccessible(true);
-        stepField.set(panel, 1);
-
         Field accField = GamePanel.class.getDeclaredField("forgeryAccuracyPreview");
         accField.setAccessible(true);
         accField.set(panel, 88);
 
         Field bkField = GamePanel.class.getDeclaredField("forgeryBreakdownPreview");
         bkField.setAccessible(true);
-        bkField.set(panel, new ForgeryEvaluator.EvaluationBreakdown(88, 90, 85, 92, 82));
+        bkField.set(panel, new ForgeryEvaluator.EvaluationBreakdown(88, 85, 90, 88));
 
         BufferedImage imgStudio = new BufferedImage(960, 600, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g3 = imgStudio.createGraphics();
         panel.paintComponent(g3);
         g3.dispose();
-        File f3 = new File(artifactDir + "forgery_studio_new_tools.png");
+        File f3 = new File(artifactDir + "reverted_painting_studio.png");
         ImageIO.write(imgStudio, "png", f3);
         System.out.println("  [SAVED] " + f3.getAbsolutePath());
 
