@@ -468,7 +468,7 @@ public class GamePanel extends JPanel {
         } else if (code == KeyEvent.VK_Q) {
             if (!pressedKeys.contains("distract")) worldInputEdge("distract");
             pressedKeys.add("distract");
-        } else if (code == KeyEvent.VK_G || code == KeyEvent.VK_1) {
+        } else if (code == KeyEvent.VK_G || code == KeyEvent.VK_1 || code == KeyEvent.VK_NUMPAD1) {
             if (screen == Screen.PLAYING && world != null) {
                 world.deploySmokeBomb();
             }
@@ -2198,10 +2198,10 @@ public class GamePanel extends JPanel {
                 g.drawString("1: " + String.format("%.1f", game.getSmokeActiveTimer()) + "s", utilX + 20, eqY + 23);
             } else if (bombs > 0) {
                 g.setColor(new Color(245, 215, 120));
-                g.drawString("1: SMOKE x" + bombs, utilX + 20, eqY + 23);
+                g.drawString("G/1: SMOKE x" + bombs, utilX + 20, eqY + 23);
             } else {
                 g.setColor(new Color(150, 140, 145));
-                g.drawString("1: EMPTY", utilX + 20, eqY + 23);
+                g.drawString("G/1: EMPTY", utilX + 20, eqY + 23);
             }
         } else {
             int noises = game.getNoiseSystem().getEvents().size();
