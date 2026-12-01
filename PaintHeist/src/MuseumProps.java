@@ -17,9 +17,14 @@ public final class MuseumProps {
     public enum PropType {
         CABINET_VASE,
         CABINET_CROWN,
+        CABINET_CHALICE,
+        CABINET_TABLET,
+        CABINET_NECKLACE,
+        CABINET_GLASS_WIDE,
         STATUE_MARBLE,
         STATUE_LION,
         BENCH_RED,
+        SOFA_RED_WIDE,
         TABLE_DESK,
         WARDROBE_OAK,
         PLANT_FICUS,
@@ -38,20 +43,25 @@ public final class MuseumProps {
 
     static {
         // Dedicated clean PNG asset mappings
-        FILE_MAP.put(PropType.CABINET_VASE,   "cabinet_vase.png");
-        FILE_MAP.put(PropType.CABINET_CROWN,  "cabinet_crown.png");
-        FILE_MAP.put(PropType.STATUE_MARBLE,  "statue_marble.png");
-        FILE_MAP.put(PropType.STATUE_LION,    "statue_lion.png");
-        FILE_MAP.put(PropType.BENCH_RED,      "bench_red.png");
-        FILE_MAP.put(PropType.TABLE_DESK,     "table_desk.png");
-        FILE_MAP.put(PropType.WARDROBE_OAK,   "wardrobe_oak.png");
-        FILE_MAP.put(PropType.PLANT_FICUS,    "plant_ficus.png");
-        FILE_MAP.put(PropType.PLANT_URN,      "plant_ficus.png");
-        FILE_MAP.put(PropType.ROPE_BARRIER,   "rope_barrier.png");
-        FILE_MAP.put(PropType.RUG_RED,        "rug_red.png");
-        FILE_MAP.put(PropType.RUG_BLUE,       "rug_blue.png");
-        FILE_MAP.put(PropType.SECURITY_PANEL, "security_panel.png");
-        FILE_MAP.put(PropType.CAMERA_WALL,    "camera_wall.png");
+        FILE_MAP.put(PropType.CABINET_VASE,       "cabinet_vase.png");
+        FILE_MAP.put(PropType.CABINET_CROWN,      "cabinet_crown.png");
+        FILE_MAP.put(PropType.CABINET_CHALICE,    "cabinet_chalice.png");
+        FILE_MAP.put(PropType.CABINET_TABLET,     "cabinet_tablet.png");
+        FILE_MAP.put(PropType.CABINET_NECKLACE,   "cabinet_necklace.png");
+        FILE_MAP.put(PropType.CABINET_GLASS_WIDE, "cabinet_glass_wide.png");
+        FILE_MAP.put(PropType.STATUE_MARBLE,      "statue_marble.png");
+        FILE_MAP.put(PropType.STATUE_LION,        "statue_lion.png");
+        FILE_MAP.put(PropType.BENCH_RED,          "bench_red.png");
+        FILE_MAP.put(PropType.SOFA_RED_WIDE,      "sofa_red_wide.png");
+        FILE_MAP.put(PropType.TABLE_DESK,         "table_desk.png");
+        FILE_MAP.put(PropType.WARDROBE_OAK,       "wardrobe_oak.png");
+        FILE_MAP.put(PropType.PLANT_FICUS,        "plant_ficus.png");
+        FILE_MAP.put(PropType.PLANT_URN,          "plant_urn.png");
+        FILE_MAP.put(PropType.ROPE_BARRIER,       "rope_barrier.png");
+        FILE_MAP.put(PropType.RUG_RED,            "rug_red.png");
+        FILE_MAP.put(PropType.RUG_BLUE,           "rug_blue.png");
+        FILE_MAP.put(PropType.SECURITY_PANEL,     "security_panel.png");
+        FILE_MAP.put(PropType.CAMERA_WALL,        "camera_wall.png");
 
         // Pixel coordinates fallback for assets/museum_props.png (1024x682)
         RECT_MAP.put(PropType.CABINET_VASE,    new Rectangle(25, 48, 48, 68));
@@ -254,10 +264,8 @@ public final class MuseumProps {
                 g.drawImage(sprite, x, y, width, height, null);
             } else {
                 double scale = Math.min((double) width / sprite.getWidth(), (double) height / sprite.getHeight());
-                if (sprite.getHeight() > sprite.getWidth() * 1.2 && height < sprite.getHeight()) {
-                    scale = (double) width / sprite.getWidth();
-                } else if (scale > 1.25) {
-                    scale = Math.min(scale, 1.25);
+                if (scale > 1.15) {
+                    scale = 1.15;
                 }
                 int drawW = Math.max(1, (int) Math.round(sprite.getWidth() * scale));
                 int drawH = Math.max(1, (int) Math.round(sprite.getHeight() * scale));

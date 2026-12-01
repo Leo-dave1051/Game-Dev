@@ -532,41 +532,22 @@ public final class MuseumMap {
         g.fillRect(0, 0, mapW, mapH);
 
         if (level.getId() == 0) {
-            // Elegant Multi-Wing Flooring for Level 0
+            // Consistent Warm Herringbone Parquet across all galleries in Level 0
             for (int y = 75; y < mapH - 45; y += 32) {
                 for (int x = 24; x < mapW - 24; x += 32) {
-                    if (x >= 450 && y >= 310) {
-                        // Sculpture Atrium: Warm Polished Stone / Classical Museum Pavers
-                        boolean alt = ((x / 32 + y / 32) & 1) == 0;
-                        if (alt) {
-                            g.setColor(new Color(220, 216, 206)); // Soft Ivory Limestone
-                            g.fillRect(x, y, 32, 32);
-                            g.setColor(new Color(245, 243, 238, 70));
-                            g.fillRect(x + 2, y + 2, 8, 6); // Subtle surface sheen
-                        } else {
-                            g.setColor(new Color(196, 190, 180)); // Warm Grey Travertine
-                            g.fillRect(x, y, 32, 32);
-                            g.setColor(new Color(182, 175, 164, 60));
-                            g.drawLine(x + 4, y + 4, x + 20, y + 20); // Subtle natural vein
-                        }
-                        g.setColor(new Color(165, 158, 148, 90)); // Soft stone grout
-                        g.drawRect(x, y, 32, 32);
-                    } else {
-                        // Galleries & Vaults: Rich Warm Herringbone Parquet
-                        boolean alt = ((x / 32 + y / 32) & 1) == 0;
-                        Color woodA = new Color(134, 94, 62);
-                        Color woodB = new Color(122, 82, 52);
-                        g.setColor(alt ? woodA : woodB);
-                        g.fillRect(x, y, 32, 32);
-                        // Subtle parquet plank grain
-                        g.setColor(new Color(88, 56, 34, 45));
-                        g.drawLine(x, y + 10, x + 32, y + 10);
-                        g.drawLine(x, y + 21, x + 32, y + 21);
-                        g.setColor(new Color(165, 120, 80, 40));
-                        g.drawLine(x + 2, y + 2, x + 22, y + 2);
-                        g.setColor(new Color(65, 42, 26, 65)); // Soft wood seam
-                        g.drawRect(x, y, 32, 32);
-                    }
+                    boolean alt = ((x / 32 + y / 32) & 1) == 0;
+                    Color woodA = new Color(134, 94, 62);
+                    Color woodB = new Color(122, 82, 52);
+                    g.setColor(alt ? woodA : woodB);
+                    g.fillRect(x, y, 32, 32);
+                    // Subtle parquet plank grain
+                    g.setColor(new Color(88, 56, 34, 45));
+                    g.drawLine(x, y + 10, x + 32, y + 10);
+                    g.drawLine(x, y + 21, x + 32, y + 21);
+                    g.setColor(new Color(165, 120, 80, 40));
+                    g.drawLine(x + 2, y + 2, x + 22, y + 2);
+                    g.setColor(new Color(65, 42, 26, 65)); // Soft wood seam
+                    g.drawRect(x, y, 32, 32);
                 }
             }
             // Decorative rugs
@@ -621,9 +602,19 @@ public final class MuseumMap {
     }
 
     private void drawCases(Graphics2D g) {
-        for (Rectangle r : cases) {
+        MuseumProps.PropType[] tallCases = {
+            MuseumProps.PropType.CABINET_VASE,
+            MuseumProps.PropType.CABINET_CHALICE,
+            MuseumProps.PropType.CABINET_TABLET,
+            MuseumProps.PropType.CABINET_NECKLACE,
+            MuseumProps.PropType.CABINET_CROWN
+        };
+        for (int i = 0; i < cases.size(); i++) {
+            Rectangle r = cases.get(i);
             MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.45f);
-            MuseumProps.PropType type = (r.width >= 70) ? MuseumProps.PropType.CABINET_CROWN : MuseumProps.PropType.CABINET_VASE;
+            MuseumProps.PropType type = (r.width >= 85)
+                ? MuseumProps.PropType.CABINET_GLASS_WIDE
+                : tallCases[i % tallCases.length];
             if (!MuseumProps.drawProp(g, type, r.x, r.y, r.width, r.height)) {
                 g.setColor(new Color(0, 0, 0, 100));
                 g.fillRect(r.x + 5, r.y + 6, r.width, r.height);
@@ -644,7 +635,8 @@ public final class MuseumMap {
     private void drawBenches(Graphics2D g) {
         for (Rectangle r : benches) {
             MuseumProps.drawDropShadow(g, r.x, r.y, r.width, r.height, 0.45f);
-            if (!MuseumProps.drawProp(g, MuseumProps.PropType.BENCH_RED, r.x, r.y, r.width, r.height)) {
+            MuseumProps.PropType type = (r.width >= 75) ? MuseumProps.PropType.SOFA_RED_WIDE : MuseumProps.PropType.BENCH_RED;
+            if (!MuseumProps.drawProp(g, type, r.x, r.y, r.width, r.height)) {
                 g.setColor(new Color(0, 0, 0, 90));
                 g.fillRect(r.x + 4, r.y + 6, r.width, r.height);
                 g.setColor(new Color(74, 47, 38));
