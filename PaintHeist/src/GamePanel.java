@@ -56,11 +56,13 @@ public class GamePanel extends JPanel {
         private final BufferedImage frameSecondary;
         private final BufferedImage frameBadge;
         private final BufferedImage menuBg;
+        private final BufferedImage[] stageThumbnails;
 
         private Assets(BufferedImage[][] playerSprites, BufferedImage[][][] guardSprites,
                        BufferedImage btnPlay, BufferedImage btnCustomize, BufferedImage btnSettings,
                        BufferedImage btnQuit, BufferedImage btnShop, BufferedImage framePrimary,
-                       BufferedImage frameSecondary, BufferedImage frameBadge, BufferedImage menuBg) {
+                       BufferedImage frameSecondary, BufferedImage frameBadge, BufferedImage menuBg,
+                       BufferedImage[] stageThumbnails) {
             this.playerSprites = playerSprites;
             this.guardSprites = guardSprites;
             this.btnPlay = btnPlay;
@@ -72,6 +74,7 @@ public class GamePanel extends JPanel {
             this.frameSecondary = frameSecondary;
             this.frameBadge = frameBadge;
             this.menuBg = menuBg;
+            this.stageThumbnails = stageThumbnails;
         }
 
         BufferedImage[] getThiefLoadingFrames() {
@@ -329,7 +332,14 @@ public class GamePanel extends JPanel {
             loadOptionalUiImage("assets/ui/frame_primary.png"),
             loadOptionalUiImage("assets/ui/frame_secondary.png"),
             loadOptionalUiImage("assets/ui/frame_badge.png"),
-            loadOptionalUiImage("assets/ui/menu_bg.png")
+            loadOptionalUiImage("assets/ui/menu_bg.png"),
+            new BufferedImage[] {
+                loadOptionalUiImage("assets/ui/stage_1.png"),
+                loadOptionalUiImage("assets/ui/stage_2.png"),
+                loadOptionalUiImage("assets/ui/stage_3.png"),
+                loadOptionalUiImage("assets/ui/stage_4.png"),
+                loadOptionalUiImage("assets/ui/stage_5.png")
+            }
         );
     }
 
@@ -2586,28 +2596,44 @@ public class GamePanel extends JPanel {
                 // Title
                 g.setFont(new Font("Monospaced", Font.BOLD, 13));
                 g.setColor(unlocked ? (selected ? new Color(255, 235, 175) : new Color(255, 222, 150)) : new Color(125, 120, 132));
-                g.drawString((i + 1) + ". " + level.getName().toUpperCase(), tx, ty + 20);
+                g.drawString((i + 1) + ". " + level.getName().toUpperCase(), tx, ty + 19);
 
                 // Security Tier Chip & Targets
                 if (unlocked) {
-                    drawSecurityChip(g, i, level.getDifficulty(), tx, ty + 26);
+                    drawSecurityChip(g, i, level.getDifficulty(), tx, ty + 24);
 
                     g.setFont(new Font("Monospaced", Font.BOLD, 9));
                     g.setColor(new Color(210, 205, 225));
                     int badgeX = tx + 124;
-                    g.drawString("🖼 " + level.getPaintingCount() + "P  •  💰 " + level.getLoot().size() + "L  •  👮 " + level.getGuards().size() + "G", badgeX, ty + 38);
+                    g.drawString(level.getPaintingCount() + "P  •  " + level.getLoot().size() + "L  •  " + level.getGuards().size() + "G", badgeX, ty + 35);
                 } else {
                     g.setFont(new Font("Monospaced", Font.BOLD, 9));
                     g.setColor(new Color(220, 110, 110));
-                    g.drawString("[🔒 SECURITY LOCKDOWN]", tx, ty + 38);
+                    g.drawString("[SECURITY LOCKDOWN]", tx, ty + 35);
                 }
 
-                // Challenge / Intel snippet
+                // Challenge / Intel snippet (2-line word wrap, no '...' truncation)
                 g.setFont(new Font("Monospaced", Font.PLAIN, 9));
-                g.setColor(unlocked ? new Color(175, 170, 185) : new Color(110, 105, 115));
+                g.setColor(unlocked ? new Color(188, 182, 200) : new Color(110, 105, 115));
                 String challenge = level.getChallenge();
-                if (challenge.length() > 38) challenge = challenge.substring(0, 35) + "...";
-                g.drawString(challenge, tx, ty + 56);
+                int maxLineW = card.width - 118;
+                java.awt.FontMetrics cfm = g.getFontMetrics();
+                String line1 = challenge;
+                String line2 = "";
+                if (cfm.stringWidth(challenge) > maxLineW) {
+                    int split = challenge.length();
+                    while (split > 0 && cfm.stringWidth(challenge.substring(0, split)) > maxLineW) {
+                        split--;
+                    }
+                    int spaceIdx = challenge.lastIndexOf(' ', split);
+                    if (spaceIdx > 10) split = spaceIdx;
+                    line1 = challenge.substring(0, split).trim();
+                    line2 = challenge.substring(split).trim();
+                }
+                g.drawString(line1, tx, ty + 51);
+                if (!line2.isEmpty()) {
+                    g.drawString(line2, tx, ty + 62);
+                }
 
                 // Status / Performance record
                 if (completed) {
@@ -2616,13 +2642,13 @@ public class GamePanel extends JPanel {
                     g.setColor(new Color(255, 215, 0));
                     g.setFont(new Font("Monospaced", Font.BOLD, 11));
                     String starStr = stars == 3 ? "★★★" : stars == 2 ? "★★☆" : "★☆☆";
-                    g.drawString(starStr, tx, ty + 74);
+                    g.drawString(starStr, tx, ty + 82);
 
                     // Rank Pill Badge
                     String rank = bestScore >= 4500 ? "RANK S" : bestScore >= 3000 ? "RANK A" : "RANK B";
                     Color rCol = bestScore >= 4500 ? new Color(255, 215, 70) : new Color(100, 230, 150);
                     int rw = 48, rh = 14;
-                    int rx = tx + 32, ry = ty + 63;
+                    int rx = tx + 36, ry = ty + 71;
                     g.setColor(new Color(15, 28, 20));
                     g.fillRoundRect(rx, ry, rw, rh, 4, 4);
                     g.setColor(rCol);
@@ -2633,15 +2659,15 @@ public class GamePanel extends JPanel {
                     // Record stats
                     g.setFont(new Font("Monospaced", Font.PLAIN, 9));
                     g.setColor(new Color(230, 215, 175));
-                    g.drawString("⏱ " + bestTime / 60 + ":" + String.format("%02d", bestTime % 60) + " (" + bestScore + " PTS)", rx + rw + 8, ty + 74);
+                    g.drawString(bestTime / 60 + ":" + String.format("%02d", bestTime % 60) + " (" + bestScore + " PTS)", rx + rw + 8, ty + 82);
                 } else if (unlocked) {
                     g.setFont(new Font("Monospaced", Font.BOLD, 9));
                     g.setColor(selected ? new Color(255, 215, 90) : new Color(120, 225, 160));
-                    g.drawString("⚡ INFILTRATION READY • [ENTER]", tx, ty + 74);
+                    g.drawString("INFILTRATION READY • [ENTER]", tx, ty + 82);
                 } else {
                     g.setFont(new Font("Monospaced", Font.BOLD, 9));
                     g.setColor(new Color(140, 135, 145));
-                    g.drawString("🔒 CLEAR WING " + i + " TO INFILTRATE", tx, ty + 74);
+                    g.drawString("CLEAR WING " + i + " TO INFILTRATE", tx, ty + 82);
                 }
             } else {
                 // Card 5: Classified Contract / Special Ops Slot
@@ -2710,6 +2736,30 @@ public class GamePanel extends JPanel {
     }
 
     private void drawMuseumThumbnail(Graphics2D g, int levelIndex, int tx, int ty, int tw, int th, boolean unlocked) {
+        if (uiAssets != null && uiAssets.stageThumbnails != null
+                && levelIndex >= 0 && levelIndex < uiAssets.stageThumbnails.length
+                && uiAssets.stageThumbnails[levelIndex] != null) {
+            BufferedImage thumb = uiAssets.stageThumbnails[levelIndex];
+            Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            double scale = Math.min((double) tw / thumb.getWidth(), (double) th / thumb.getHeight());
+            int dw = Math.max(1, (int) Math.round(thumb.getWidth() * scale));
+            int dh = Math.max(1, (int) Math.round(thumb.getHeight() * scale));
+            int dx = tx + (tw - dw) / 2;
+            int dy = ty + (th - dh) / 2;
+            g.drawImage(thumb, dx, dy, dw, dh, null);
+            if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
+
+            if (!unlocked) {
+                g.setColor(new Color(10, 10, 14, 175));
+                g.fillRoundRect(tx, ty, tw, th, 6, 6);
+                g.setFont(new Font("Monospaced", Font.BOLD, 10));
+                g.setColor(new Color(220, 110, 110));
+                drawCentered(g, "LOCKED", tx + tw / 2, ty + th / 2 + 4);
+            }
+            return;
+        }
+
         java.awt.Shape oldClip = g.getClip();
         g.clip(new RoundRectangle2D.Float(tx, ty, tw, th, 6, 6));
 
