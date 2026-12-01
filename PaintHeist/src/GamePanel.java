@@ -159,6 +159,7 @@ public class GamePanel extends JPanel {
     private int forgeryBrushSize = 7;
     private boolean forgeryFillMode;
     private boolean forgeryZoomed;
+    private boolean forgeryGridEnabled;
     private double forgeryTimeRemaining = 300.0;
     private double forgeryMaxTime = 300.0;
     private Point forgeryLastDrawPoint;
@@ -5669,9 +5670,13 @@ public class GamePanel extends JPanel {
     }
 
     private Rectangle getBrushSizeBounds(int sizeIndex) {
-        int[] widths = {38, 38, 40, 44};
-        int[] xs = {708, 750, 792, 836};
+        int[] widths = {28, 28, 30, 32};
+        int[] xs = {705, 736, 767, 800};
         return new Rectangle(xs[sizeIndex], 378, widths[sizeIndex], 28);
+    }
+
+    private Rectangle getForgeryGridButtonBounds() {
+        return new Rectangle(836, 378, 44, 28);
     }
 
     private Rectangle getPaletteSwatchBounds(int index) {
@@ -5700,6 +5705,7 @@ public class GamePanel extends JPanel {
         if (getForgeryMixButtonBounds().contains(x, y)) return true;
         if (getForgeryTintButtonBounds().contains(x, y)) return true;
         if (getForgeryShadeButtonBounds().contains(x, y)) return true;
+        if (getForgeryGridButtonBounds().contains(x, y)) return true;
         for (int i = 0; i < 4; i++) {
             if (getBrushSizeBounds(i).contains(x, y)) return true;
         }
@@ -5973,6 +5979,12 @@ public class GamePanel extends JPanel {
             repaint();
             return;
         }
+        if (getForgeryGridButtonBounds().contains(x, y)) {
+            forgeryGridEnabled = !forgeryGridEnabled;
+            SoundEffects.play(SoundEffects.Cue.CLICK);
+            repaint();
+            return;
+        }
         int[] sizes = {3, 7, 14, 24};
         for (int i = 0; i < sizes.length; i++) {
             if (getBrushSizeBounds(i).contains(x, y)) {
@@ -6235,6 +6247,11 @@ public class GamePanel extends JPanel {
             g.drawImage(forgeryCanvas, FORGERY_CANVAS_X, FORGERY_CANVAS_Y, FORGERY_CANVAS_W, FORGERY_CANVAS_H, null);
         }
 
+        if (forgeryGridEnabled) {
+            drawStudioGrid(g, ORIGINAL_X, ORIGINAL_Y, ORIGINAL_W, ORIGINAL_H, false);
+            drawStudioGrid(g, FORGERY_CANVAS_X, FORGERY_CANVAS_Y, FORGERY_CANVAS_W, FORGERY_CANVAS_H, forgeryZoomed);
+        }
+
         // 4 Canvas spring clips
         drawCanvasClip(g, FORGERY_CANVAS_X + 18, FORGERY_CANVAS_Y - 5);
         drawCanvasClip(g, FORGERY_CANVAS_X + FORGERY_CANVAS_W - 36, FORGERY_CANVAS_Y - 5);
@@ -6328,6 +6345,7 @@ public class GamePanel extends JPanel {
             boolean activeSize = (forgeryBrushSize == sizes[i]);
             drawStudioBrushSizeButton(g, bsb, sizes[i], sizeLabels[i], activeSize);
         }
+        drawStudioToolButton(g, getForgeryGridButtonBounds(), "# GRID", forgeryGridEnabled);
 
         // --- FORENSIC APPRAISAL STATION (Bottom Left: y = 428 to 566) ---
         int appX = 76, appY = 428, appW = 360, appH = 138;
@@ -6535,6 +6553,27 @@ public class GamePanel extends JPanel {
         String stamp = accuracy >= 80 ? "MASTER" : accuracy >= 60 ? "PASS" : "FAKE";
         g.setColor(accuracy >= 80 ? new Color(255, 235, 160) : new Color(255, 210, 195));
         drawCentered(g, stamp, cx, cy + 14);
+    }
+
+    private void drawStudioGrid(Graphics2D g, int x, int y, int w, int h, boolean zoomed) {
+        int cols = zoomed ? 4 : 8;
+        int rows = zoomed ? 3 : 6;
+        for (int i = 1; i < cols; i++) {
+            int gx = x + (int) Math.round(w * (i / (double) cols));
+            boolean isCenter = (i * 2 == cols);
+            g.setColor(new Color(20, 20, 30, isCenter ? 75 : 42));
+            g.drawLine(gx + 1, y, gx + 1, y + h);
+            g.setColor(isCenter ? new Color(255, 215, 110, 120) : new Color(255, 255, 255, 65));
+            g.drawLine(gx, y, gx, y + h);
+        }
+        for (int j = 1; j < rows; j++) {
+            int gy = y + (int) Math.round(h * (j / (double) rows));
+            boolean isCenter = (j * 2 == rows);
+            g.setColor(new Color(20, 20, 30, isCenter ? 75 : 42));
+            g.drawLine(x, gy + 1, x + w, gy + 1);
+            g.setColor(isCenter ? new Color(255, 215, 110, 120) : new Color(255, 255, 255, 65));
+            g.drawLine(x, gy, x + w, gy);
+        }
     }
 
     private void drawStudioBrushSizeButton(Graphics2D g, Rectangle bounds, int size, String label, boolean highlighted) {
