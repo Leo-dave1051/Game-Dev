@@ -378,6 +378,438 @@ public final class MasterpieceCatalog {
                 g.fillOval(fx + 3, fy + 8, 6, 8);  // Right eye
                 g.fillOval(fx - 5, fy + 22, 10, 14); // O-shaped mouth
             }
+            case "Marble Garden" -> {
+                ARTISTS.put(name, "Claude Monet, 1899");
+                Color[] pal = {
+                    new Color(28, 72, 68),   // 0: Deep Pond Teal
+                    new Color(52, 118, 98),  // 1: Water Reflection
+                    new Color(95, 165, 92),  // 2: Willow Foliage
+                    new Color(145, 200, 115),// 3: Sunlit Leaves
+                    new Color(225, 220, 210),// 4: Marble Bridge
+                    new Color(235, 130, 155),// 5: Water Lilies Pink
+                    new Color(245, 230, 180),// 6: Lily Cream
+                    new Color(32, 48, 38)    // 7: Shadow Green
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[1], 0, CANVAS_HEIGHT, pal[0]));
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                // Weeping willow canopy
+                g.setColor(pal[7]);
+                g.fillOval(-15, -15, 110, 65);
+                g.fillOval(135, -10, 105, 60);
+                g.setColor(pal[2]);
+                g.fillOval(10, -10, 80, 48);
+                g.fillOval(145, -5, 85, 45);
+                // Arched marble footbridge
+                g.setColor(pal[4]);
+                g.fillArc(28, 46, 168, 70, 0, 180);
+                g.setColor(pal[0]);
+                g.fillArc(42, 62, 140, 56, 0, 180);
+                // Water lilies
+                g.setColor(pal[3]);
+                g.fillOval(35, 104, 24, 10);
+                g.fillOval(150, 108, 28, 11);
+                g.fillOval(92, 114, 22, 9);
+                g.setColor(pal[5]);
+                g.fillOval(42, 102, 10, 7);
+                g.fillOval(158, 106, 11, 7);
+                g.setColor(pal[6]);
+                g.fillOval(98, 112, 9, 6);
+            }
+            case "Portrait in Blue" -> {
+                ARTISTS.put(name, "Pablo Picasso, 1902");
+                Color[] pal = {
+                    new Color(18, 32, 62),   // 0: Deep Midnight Blue
+                    new Color(36, 62, 108),  // 1: Cobalt Background
+                    new Color(68, 108, 162), // 2: Cerulean Highlight
+                    new Color(135, 175, 215),// 3: Pale Blue Skin
+                    new Color(185, 215, 240),// 4: Frost Highlight
+                    new Color(14, 22, 42),   // 5: Dark Coat & Hair
+                    new Color(92, 130, 175), // 6: Midtone Cheek
+                    new Color(225, 238, 250) // 7: Collar White-Blue
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[1], CANVAS_WIDTH, CANVAS_HEIGHT, pal[0]));
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                g.setColor(pal[2]);
+                g.fillRect(16, 14, 52, 84);
+                int cx = CANVAS_WIDTH / 2;
+                g.setColor(pal[5]);
+                g.fillOval(cx - 42, 64, 84, 78);
+                g.fillOval(cx - 26, 18, 52, 54);
+                g.setColor(pal[7]);
+                g.fillPolygon(new int[]{cx - 12, cx + 12, cx}, new int[]{68, 68, 88}, 3);
+                g.setColor(pal[3]);
+                g.fillOval(cx - 19, 26, 38, 44);
+                g.setColor(pal[4]);
+                g.fillOval(cx - 14, 30, 16, 20);
+                g.setColor(pal[5]);
+                g.fillRect(cx - 11, 41, 6, 3);
+                g.fillRect(cx + 5, 41, 6, 3);
+                g.fillRect(cx - 5, 57, 10, 2);
+            }
+            case "The Royal Seal" -> {
+                ARTISTS.put(name, "Master of the Crown, 1680");
+                Color[] pal = {
+                    new Color(62, 14, 22),   // 0: Royal Crimson Backdrop
+                    new Color(125, 22, 36),  // 1: Velvet Cushion Red
+                    new Color(185, 42, 55),  // 2: Velvet Highlight
+                    new Color(215, 165, 45), // 3: Royal Gold
+                    new Color(255, 225, 105),// 4: Gold Highlight
+                    new Color(45, 28, 16),   // 5: Pedestal Wood
+                    new Color(35, 115, 215), // 6: Sapphire Gem
+                    new Color(245, 240, 225) // 7: Pearl Trim
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[0], 0, CANVAS_HEIGHT, new Color(32, 8, 12)));
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                // Pedestal & Crimson Velvet Cushion
+                g.setColor(pal[5]);
+                g.fillRect(46, 102, 132, 34);
+                g.setColor(pal[1]);
+                g.fillRoundRect(54, 78, 116, 28, 14, 14);
+                g.setColor(pal[2]);
+                g.fillRoundRect(62, 81, 100, 10, 8, 8);
+                // Gold Crown
+                g.setColor(pal[3]);
+                g.fillRect(72, 60, 80, 22);
+                g.fillArc(72, 32, 80, 52, 0, 180);
+                g.setColor(pal[1]);
+                g.fillArc(80, 38, 64, 40, 0, 180);
+                g.setColor(pal[4]);
+                g.fillRect(108, 22, 8, 16);
+                g.fillRect(104, 26, 16, 6);
+                g.fillRect(72, 74, 80, 6);
+                // Jewels & Pearls
+                g.setColor(pal[6]);
+                g.fillOval(108, 64, 8, 8);
+                g.setColor(pal[7]);
+                for (int px = 78; px <= 146; px += 12) {
+                    g.fillOval(px, 75, 4, 4);
+                }
+            }
+            case "Gilded Promise" -> {
+                ARTISTS.put(name, "Gustav Klimt, 1907");
+                Color[] pal = {
+                    new Color(45, 32, 18),   // 0: Bronze Shadow
+                    new Color(165, 120, 40), // 1: Antique Gold
+                    new Color(225, 185, 65), // 2: Leaf Gold
+                    new Color(255, 228, 120),// 3: Bright Gold
+                    new Color(235, 195, 160),// 4: Porcelain Skin
+                    new Color(35, 22, 18),   // 5: Dark Hair
+                    new Color(185, 55, 48),  // 6: Crimson Mosaic
+                    new Color(45, 95, 125)   // 7: Lapis Mosaic
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[1], CANVAS_WIDTH, CANVAS_HEIGHT, pal[0]));
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                // Gold mosaic tiles
+                for (int y = 8; y < CANVAS_HEIGHT - 8; y += 14) {
+                    for (int x = 8; x < CANVAS_WIDTH - 8; x += 16) {
+                        g.setColor(((x + y) % 3 == 0) ? pal[2] : ((x + y) % 5 == 0) ? pal[6] : pal[7]);
+                        g.fillRect(x, y, 8, 8);
+                    }
+                }
+                // Central golden cloak & embracing figure
+                g.setColor(pal[2]);
+                g.fillRoundRect(74, 34, 76, 98, 28, 28);
+                g.setColor(pal[3]);
+                g.drawRoundRect(78, 38, 68, 90, 24, 24);
+                g.setColor(pal[5]);
+                g.fillOval(92, 18, 34, 30);
+                g.setColor(pal[4]);
+                g.fillOval(98, 24, 22, 24);
+            }
+            case "Queen at Dusk" -> {
+                ARTISTS.put(name, "Élisabeth Vigée Le Brun, 1785");
+                Color[] pal = {
+                    new Color(38, 22, 48),   // 0: Dusk Plum Sky
+                    new Color(115, 55, 85),  // 1: Rose Horizon
+                    new Color(225, 135, 95), // 2: Sunset Glow
+                    new Color(42, 65, 115),  // 3: Royal Satin Gown
+                    new Color(95, 130, 190), // 4: Gown Highlight
+                    new Color(235, 200, 170),// 5: Fair Skin
+                    new Color(225, 195, 95), // 6: Tiara Gold
+                    new Color(25, 20, 28)    // 7: Dark Velvet
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[0], 0, CANVAS_HEIGHT, pal[2]));
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                int cx = CANVAS_WIDTH / 2;
+                g.setColor(pal[3]);
+                g.fillPolygon(new int[]{cx - 56, cx + 56, cx + 22, cx - 22}, new int[]{136, 136, 62, 62}, 4);
+                g.setColor(pal[4]);
+                g.fillPolygon(new int[]{cx - 24, cx + 24, cx + 10, cx - 10}, new int[]{136, 136, 66, 66}, 4);
+                g.setColor(pal[5]);
+                g.fillOval(cx - 14, 28, 28, 34);
+                g.setColor(pal[7]);
+                g.fillOval(cx - 17, 22, 34, 20);
+                g.setColor(pal[6]);
+                g.fillPolygon(new int[]{cx - 12, cx - 6, cx, cx + 6, cx + 12}, new int[]{24, 15, 20, 15, 24}, 5);
+            }
+            case "Hidden Pharaoh" -> {
+                ARTISTS.put(name, "XVIII Dynasty Artisan, 1323 BC");
+                Color[] pal = {
+                    new Color(48, 34, 22),   // 0: Sandstone Tomb Wall
+                    new Color(110, 78, 42),  // 1: Carved Limestone
+                    new Color(215, 165, 45), // 2: Pharaoh Gold
+                    new Color(255, 220, 95), // 3: Gold Highlight
+                    new Color(24, 68, 135),  // 4: Lapis Lazuli Stripes
+                    new Color(215, 95, 25),  // 5: Torch Flame
+                    new Color(255, 230, 125),// 6: Flame Core
+                    new Color(22, 18, 16)    // 7: Eye Kohl
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[0], 0, CANVAS_HEIGHT, new Color(28, 20, 14)));
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                // Tomb pillars & torches
+                g.setColor(pal[1]);
+                g.fillRect(14, 10, 26, 116);
+                g.fillRect(CANVAS_WIDTH - 40, 10, 26, 116);
+                g.setColor(pal[5]);
+                g.fillOval(46, 72, 16, 22);
+                g.fillOval(CANVAS_WIDTH - 62, 72, 16, 22);
+                g.setColor(pal[6]);
+                g.fillOval(50, 78, 8, 12);
+                g.fillOval(CANVAS_WIDTH - 58, 78, 8, 12);
+                // Nemes Headdress (Gold + Lapis Stripes)
+                int cx = CANVAS_WIDTH / 2;
+                g.setColor(pal[2]);
+                g.fillPolygon(new int[]{cx - 38, cx + 38, cx + 46, cx - 46}, new int[]{22, 22, 108, 108}, 4);
+                g.setColor(pal[4]);
+                for (int sy = 30; sy <= 94; sy += 12) {
+                    g.fillRect(cx - 42, sy, 84, 5);
+                }
+                // Golden Mask Face & Cobra
+                g.setColor(pal[3]);
+                g.fillOval(cx - 22, 30, 44, 54);
+                g.fillRect(cx - 4, 14, 8, 16); // Uraeus cobra
+                g.setColor(pal[4]);
+                g.fillRect(cx - 6, 84, 12, 28); // Pharaoh beard
+                // Kohl eyes
+                g.setColor(pal[7]);
+                g.fillRect(cx - 14, 48, 10, 4);
+                g.fillRect(cx + 4, 48, 10, 4);
+                g.fillRect(cx - 6, 68, 12, 3);
+            }
+            case "The Bronze Oracle" -> {
+                ARTISTS.put(name, "Delphi Sanctuary, 450 BC");
+                Color[] pal = {
+                    new Color(38, 32, 28),   // 0: Temple Interior
+                    new Color(95, 82, 68),   // 1: Stone Arch
+                    new Color(145, 102, 55), // 2: Cast Bronze
+                    new Color(205, 155, 85), // 3: Bronze Sheen
+                    new Color(65, 135, 125), // 4: Verdigris Patina
+                    new Color(235, 225, 205),// 5: Marble Plinth
+                    new Color(245, 185, 65), // 6: Brazier Ember
+                    new Color(20, 18, 16)    // 7: Deep Shadow
+                };
+                PALETTES.put(name, pal);
+                g.setColor(pal[0]);
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                g.setColor(pal[1]);
+                g.fillRect(22, 8, 22, 120);
+                g.fillRect(CANVAS_WIDTH - 44, 8, 22, 120);
+                // Bronze Oracle Bust
+                int cx = CANVAS_WIDTH / 2;
+                g.setColor(pal[5]);
+                g.fillRect(cx - 28, 96, 56, 40);
+                g.setColor(pal[2]);
+                g.fillOval(cx - 22, 22, 44, 56);
+                g.fillRoundRect(cx - 32, 72, 64, 26, 10, 10);
+                g.setColor(pal[4]);
+                g.fillOval(cx - 18, 26, 12, 22);
+                g.setColor(pal[3]);
+                g.fillOval(cx + 2, 30, 12, 18);
+                g.setColor(pal[6]);
+                g.fillOval(cx - 10, 44, 5, 5);
+                g.fillOval(cx + 5, 44, 5, 5);
+            }
+            case "Amber Dynasty" -> {
+                ARTISTS.put(name, "Tang Court Painter, 720 AD");
+                Color[] pal = {
+                    new Color(75, 42, 18),   // 0: Lacquer Brown
+                    new Color(155, 88, 28),  // 1: Deep Amber
+                    new Color(225, 155, 45), // 2: Golden Amber
+                    new Color(255, 215, 105),// 3: Translucent Glow
+                    new Color(245, 232, 200),// 4: Silk Scroll
+                    new Color(185, 45, 38),  // 5: Vermilion Seal
+                    new Color(35, 85, 65),   // 6: Jade Accent
+                    new Color(28, 22, 18)    // 7: Sumi Ink
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[4], 0, CANVAS_HEIGHT, pal[2]));
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                // Misty amber mountains
+                g.setColor(pal[1]);
+                g.fillPolygon(new int[]{0, 68, 138}, new int[]{115, 34, 115}, 3);
+                g.fillPolygon(new int[]{96, 170, 224}, new int[]{115, 26, 115}, 3);
+                g.setColor(pal[3]);
+                g.fillOval(88, 22, 34, 34);
+                g.setColor(pal[0]);
+                g.fillRect(0, 106, CANVAS_WIDTH, 30);
+                // Vermilion dynasty chop seal
+                g.setColor(pal[5]);
+                g.fillRect(18, 16, 18, 24);
+                g.setColor(pal[6]);
+                g.fillOval(160, 88, 22, 16);
+            }
+            case "River of Kings" -> {
+                ARTISTS.put(name, "Nile Valley Mural, 1200 BC");
+                Color[] pal = {
+                    new Color(225, 195, 135),// 0: Papyrus Sand
+                    new Color(185, 140, 75), // 1: Ochre Dune
+                    new Color(45, 115, 155), // 2: Nile Blue
+                    new Color(85, 165, 195), // 3: River Ripple
+                    new Color(245, 205, 65), // 4: Solar Disk
+                    new Color(65, 125, 65),  // 5: Papyrus Reeds
+                    new Color(165, 55, 45),  // 6: Royal Barge
+                    new Color(32, 24, 18)    // 7: Outline Ink
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[0], 0, 72, pal[1]));
+                g.fillRect(0, 0, CANVAS_WIDTH, 72);
+                g.setColor(pal[4]);
+                g.fillOval(CANVAS_WIDTH / 2 - 20, 12, 40, 40);
+                // Twin pyramids
+                g.setColor(pal[1]);
+                g.fillPolygon(new int[]{24, 64, 104}, new int[]{78, 26, 78}, 3);
+                g.fillPolygon(new int[]{132, 168, 204}, new int[]{78, 34, 78}, 3);
+                // Nile river
+                g.setColor(pal[2]);
+                g.fillRect(0, 76, CANVAS_WIDTH, 60);
+                g.setColor(pal[3]);
+                for (int y = 88; y < 128; y += 14) g.fillRect(16, y, CANVAS_WIDTH - 32, 4);
+                // Royal barge
+                g.setColor(pal[6]);
+                g.fillArc(74, 72, 76, 30, 180, 180);
+                g.setColor(pal[5]);
+                g.fillRect(10, 66, 8, 38);
+                g.fillRect(204, 66, 8, 38);
+            }
+            case "New City" -> {
+                ARTISTS.put(name, "Piet Mondrian, 1930");
+                Color[] pal = {
+                    new Color(242, 238, 228),// 0: Off-White Canvas
+                    new Color(210, 38, 38),  // 1: Primary Red
+                    new Color(28, 78, 168),  // 2: Primary Blue
+                    new Color(242, 196, 36), // 3: Primary Yellow
+                    new Color(20, 20, 24),   // 4: Grid Black
+                    new Color(218, 214, 204),// 5: Soft Light Grey
+                    new Color(175, 30, 32),  // 6: Deep Red
+                    new Color(24, 58, 130)   // 7: Deep Blue
+                };
+                PALETTES.put(name, pal);
+                g.setColor(pal[0]);
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                // Mondrian Primary Color Blocks (matching Stage 5 icon)
+                g.setColor(pal[1]);
+                g.fillRect(0, 0, 92, 72);
+                g.fillRect(142, 92, 34, 44);
+                g.setColor(pal[2]);
+                g.fillRect(142, 0, 82, 60);
+                g.fillRect(92, 92, 50, 44);
+                g.setColor(pal[3]);
+                g.fillRect(92, 60, 50, 32);
+                g.fillRect(176, 60, 48, 76);
+                g.setColor(pal[5]);
+                g.fillRect(0, 72, 92, 64);
+                // Bold Black Grid Lines
+                g.setColor(pal[4]);
+                g.fillRect(89, 0, 6, CANVAS_HEIGHT);
+                g.fillRect(139, 0, 6, CANVAS_HEIGHT);
+                g.fillRect(173, 60, 6, CANVAS_HEIGHT - 60);
+                g.fillRect(0, 57, CANVAS_WIDTH, 6);
+                g.fillRect(0, 70, 95, 6);
+                g.fillRect(89, 89, CANVAS_WIDTH - 89, 6);
+            }
+            case "After the Rain" -> {
+                ARTISTS.put(name, "Leonid Afremov, 2005");
+                Color[] pal = {
+                    new Color(24, 34, 56),   // 0: Wet Asphalt Blue
+                    new Color(55, 82, 128),  // 1: Evening Sky
+                    new Color(245, 165, 45), // 2: Streetlamp Amber
+                    new Color(255, 220, 110),// 3: Lamp Reflection
+                    new Color(215, 65, 75),  // 4: Crimson Leaves
+                    new Color(45, 165, 185), // 5: Rain Cyan
+                    new Color(18, 20, 28),   // 6: Silhouette Black
+                    new Color(245, 240, 235) // 7: Raindrop White
+                };
+                PALETTES.put(name, pal);
+                g.setPaint(new GradientPaint(0, 0, pal[1], 0, 80, pal[0]));
+                g.fillRect(0, 0, CANVAS_WIDTH, 80);
+                g.setColor(pal[0]);
+                g.fillRect(0, 80, CANVAS_WIDTH, 56);
+                // Autumn trees & glowing streetlamps
+                g.setColor(pal[4]);
+                g.fillOval(10, 12, 64, 58);
+                g.fillOval(150, 16, 64, 54);
+                g.setColor(pal[2]);
+                g.fillOval(58, 22, 18, 18);
+                g.fillOval(148, 22, 18, 18);
+                g.fillRect(64, 86, 8, 44);
+                g.fillRect(152, 86, 8, 44);
+                g.setColor(pal[3]);
+                g.fillOval(62, 26, 10, 10);
+                g.fillOval(150, 26, 10, 10);
+                g.setColor(pal[6]);
+                g.fillRect(66, 38, 3, 46);
+                g.fillRect(154, 38, 3, 46);
+                g.fillRect(106, 68, 12, 28);
+            }
+            case "Glass Horizon" -> {
+                ARTISTS.put(name, "Edward Hopper, 1942");
+                Color[] pal = {
+                    new Color(18, 28, 38),   // 0: Night Street
+                    new Color(36, 72, 82),   // 1: Teal Glass
+                    new Color(110, 185, 175),// 2: Neon Mint
+                    new Color(245, 225, 145),// 3: Diner Warm Light
+                    new Color(185, 65, 52),  // 4: Brick Facade
+                    new Color(125, 92, 62),  // 5: Mahogany Counter
+                    new Color(235, 240, 242),// 6: Bright Rim
+                    new Color(14, 16, 22)    // 7: Deep Shadow
+                };
+                PALETTES.put(name, pal);
+                g.setColor(pal[0]);
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                g.setColor(pal[4]);
+                g.fillRect(0, 16, 72, 102);
+                // Illuminated glass corner pavilion
+                g.setColor(pal[3]);
+                g.fillRect(66, 34, 146, 72);
+                g.setColor(pal[1]);
+                g.fillRect(66, 18, 146, 16);
+                g.setColor(pal[5]);
+                g.fillRect(78, 80, 122, 26);
+                g.setColor(pal[2]);
+                g.drawRect(66, 34, 146, 72);
+            }
+            case "The Last Original" -> {
+                ARTISTS.put(name, "Kazimir Malevich, 1915");
+                Color[] pal = {
+                    new Color(238, 232, 218),// 0: Cream Gallery Canvas
+                    new Color(22, 22, 26),   // 1: Suprematist Black
+                    new Color(195, 42, 38),  // 2: Dynamic Red
+                    new Color(38, 82, 165),  // 3: Cobalt Angle
+                    new Color(235, 185, 42), // 4: Ochre Bar
+                    new Color(65, 135, 95),  // 5: Emerald Accent
+                    new Color(180, 175, 165),// 6: Warm Stone
+                    new Color(115, 65, 125)  // 7: Violet Triangle
+                };
+                PALETTES.put(name, pal);
+                g.setColor(pal[0]);
+                g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                g.setColor(pal[1]);
+                g.fillRect(36, 28, 58, 58);
+                g.setColor(pal[2]);
+                g.fillPolygon(new int[]{108, 182, 168, 94}, new int[]{24, 48, 82, 58}, 4);
+                g.setColor(pal[3]);
+                g.fillPolygon(new int[]{118, 196, 188, 110}, new int[]{88, 72, 92, 108}, 4);
+                g.setColor(pal[4]);
+                g.fillRect(28, 98, 74, 14);
+                g.setColor(pal[5]);
+                g.fillOval(166, 18, 22, 22);
+            }
             default -> {
                 // Procedural Masterpiece for secondary exhibits
                 ARTISTS.put(name, "Master of the Heist, 1888");
