@@ -4,6 +4,10 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.imageio.ImageIO;
@@ -66,6 +70,47 @@ public final class MuseumProps {
         RECT_MAP.put(PropType.CAMERA_WALL,     new Rectangle(40, 440, 36, 40));
     }
 
+    private static BufferedImage loadImageAsset(String relativePath) {
+        try (InputStream resource = MuseumProps.class.getResourceAsStream("/" + relativePath)) {
+            if (resource != null) {
+                BufferedImage img = ImageIO.read(resource);
+                if (img != null) return img;
+            }
+        } catch (Exception ignored) {
+        }
+
+        File file = findAssetFrom(new File("").getAbsoluteFile().toPath(), relativePath);
+        if (file == null) {
+            try {
+                Path classLocation = Paths.get(MuseumProps.class.getProtectionDomain()
+                    .getCodeSource().getLocation().toURI());
+                if (!Files.isDirectory(classLocation)) {
+                    classLocation = classLocation.getParent();
+                }
+                file = findAssetFrom(classLocation, relativePath);
+            } catch (Exception ignored) {
+            }
+        }
+        if (file != null && file.isFile()) {
+            try {
+                return ImageIO.read(file);
+            } catch (Exception e) {
+                System.err.println("Warning: Unable to load " + file.getPath() + ": " + e.getMessage());
+            }
+        }
+        return null;
+    }
+
+    private static File findAssetFrom(Path startDir, String relativePath) {
+        for (Path current = startDir; current != null; current = current.getParent()) {
+            File direct = current.resolve(relativePath).toFile();
+            if (direct.isFile()) return direct;
+            File nested = current.resolve("PaintHeist").resolve(relativePath).toFile();
+            if (nested.isFile()) return nested;
+        }
+        return null;
+    }
+
     public static synchronized void loadAssets() {
         if (!SPRITE_CACHE.isEmpty()) return;
 
@@ -73,31 +118,16 @@ public final class MuseumProps {
         for (PropType type : PropType.values()) {
             String filename = FILE_MAP.get(type);
             if (filename != null) {
-                File pf = new File("assets/props/" + filename);
-                if (!pf.exists()) pf = new File("PaintHeist/assets/props/" + filename);
-                if (pf.exists()) {
-                    try {
-                        BufferedImage img = ImageIO.read(pf);
-                        if (img != null) {
-                            SPRITE_CACHE.put(type, img);
-                            continue;
-                        }
-                    } catch (Exception e) {
-                        System.err.println("Warning: Unable to load " + pf.getPath() + ": " + e.getMessage());
-                    }
+                BufferedImage img = loadImageAsset("assets/props/" + filename);
+                if (img != null) {
+                    SPRITE_CACHE.put(type, img);
                 }
             }
         }
 
         // 2. Fallback: Slicing from props sheet for any missing sprites
         if (propsSheet == null) {
-            try {
-                File file = new File("assets/museum_props.png");
-                if (!file.exists()) file = new File("PaintHeist/assets/museum_props.png");
-                if (file.exists()) propsSheet = ImageIO.read(file);
-            } catch (Exception e) {
-                System.err.println("Warning: Unable to load assets/museum_props.png: " + e.getMessage());
-            }
+            propsSheet = loadImageAsset("assets/museum_props.png");
         }
 
         for (Map.Entry<PropType, Rectangle> entry : RECT_MAP.entrySet()) {
