@@ -14,13 +14,13 @@ public class TestGuardAI2 {
         double seniorRange = seniorGuard.getVisionDistance();
         double coneAngle = normalGuard.getVisionAngleDegrees();
 
-        System.out.printf("Normal Guard Range: %.1f px (Expected: 175.0)\n", normalRange);
-        System.out.printf("Senior Guard Range: %.1f px (Expected: 205.0)\n", seniorRange);
-        System.out.printf("Vision Cone Angle: %.1f deg (Expected: 68.0)\n", coneAngle);
+        System.out.printf("Normal Guard Range: %.1f px (Expected: 140.0)\n", normalRange);
+        System.out.printf("Senior Guard Range: %.1f px (Expected: 165.0)\n", seniorRange);
+        System.out.printf("Vision Cone Angle: %.1f deg (Expected: 56.0)\n", coneAngle);
 
-        if (Math.abs(normalRange - 175.0) > 1.0) throw new AssertionError("Normal guard vision range must be 175 px, got: " + normalRange);
-        if (Math.abs(seniorRange - 205.0) > 1.0) throw new AssertionError("Senior guard vision range must be 205 px, got: " + seniorRange);
-        if (Math.abs(coneAngle - 68.0) > 1.0) throw new AssertionError("Vision cone angle must be 68 deg, got: " + coneAngle);
+        if (Math.abs(normalRange - 140.0) > 1.0) throw new AssertionError("Normal guard vision range must be 140 px, got: " + normalRange);
+        if (Math.abs(seniorRange - 165.0) > 1.0) throw new AssertionError("Senior guard vision range must be 165 px, got: " + seniorRange);
+        if (Math.abs(coneAngle - 56.0) > 1.0) throw new AssertionError("Vision cone angle must be 56 deg, got: " + coneAngle);
         System.out.println("  [PASS] Vision ranges & cone angles match spec!");
 
         // 2. Map for sensory state tests

@@ -55,8 +55,8 @@ public class CaptureOverhaulScreens {
         System.out.println("  [SAVED] " + f1.getAbsolutePath());
 
         // 2. CAPTURE: camera_fuse_panel_preview.png
-        // Move player right next to the interactive wall fuse panel at (944, 430)
-        px.set(world0, 920.0);
+        // Move player right next to the interactive wall fuse panel at (932, 430)
+        px.set(world0, 900.0);
         py.set(world0, 435.0);
         for (int i = 0; i < 15; i++) {
             world0.update(0.05, idleInput);

@@ -64,8 +64,8 @@ public class TestCameraAndFusePanel {
             throw new AssertionError("Security grid should be active by default.");
         }
 
-        // Position player right at the West Foyer fuse panel (x=160, y=420)
-        world.setPlayerPositionForTest(160, 420);
+        // Position player right at the fuse panel
+        world.setPlayerPositionForTest(world.getFusePanelBounds().getCenterX(), world.getFusePanelBounds().getCenterY() + 15);
         boolean interacted = world.interactFusePanel();
         if (!interacted) {
             throw new AssertionError("Should be able to interact with fuse panel when nearby!");
