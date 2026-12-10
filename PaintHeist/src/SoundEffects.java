@@ -1,6 +1,13 @@
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.sound.sampled.AudioFormat;
@@ -40,7 +47,17 @@ public final class SoundEffects {
         return thread;
     });
     private static volatile boolean muted;
+    private static volatile float volume = 1.0f;
+    private static volatile boolean muteCustomized;
+    private static volatile boolean volumeCustomized;
     private static volatile boolean audioUnavailable;
+    private static final List<Runnable> STATE_LISTENERS = new CopyOnWriteArrayList<>();
+    private static final Set<javax.sound.sampled.Clip> ACTIVE_CLIPS =
+        ConcurrentHashMap.newKeySet();
+
+    static {
+        STATE_LISTENERS.add(SoundEffects::applyActiveClipGain);
+    }
 
     private SoundEffects() { }
 
@@ -50,7 +67,45 @@ public final class SoundEffects {
 
     public static boolean toggleMute() {
         muted = !muted;
+        muteCustomized = true;
+        notifyStateListeners();
         return muted;
+    }
+
+    public static void setVolume(float value) {
+        volume = Math.max(0.0f, Math.min(1.0f, value));
+        volumeCustomized = true;
+        notifyStateListeners();
+    }
+
+    public static float getVolume() {
+        return volume;
+    }
+
+    public static boolean isMuteCustomized() {
+        return muteCustomized;
+    }
+
+    public static boolean isVolumeCustomized() {
+        return volumeCustomized;
+    }
+
+    public static void applySavedMute(boolean value) {
+        muted = value;
+        notifyStateListeners();
+    }
+
+    public static void applySavedVolume(float value) {
+        volume = Math.max(0.0f, Math.min(1.0f, value));
+        notifyStateListeners();
+    }
+
+    public static void addStateListener(Runnable listener) {
+        if (listener != null) STATE_LISTENERS.add(listener);
+    }
+
+    private static void notifyStateListeners() {
+        for (Runnable listener : STATE_LISTENERS) listener.run();
     }
 
     public static void playWav(String fileName) {
@@ -73,15 +128,16 @@ public final class SoundEffects {
     }
 
     private static boolean playFile(String fileName) {
-        String[] candidates = {"assets/audio/" + fileName, "../assets/audio/" + fileName};
-        for (String path : candidates) {
-            java.io.File file = new java.io.File(path);
-            if (!file.exists()) continue;
+        File file = findAudioFile(fileName);
+        if (file != null) {
             try (javax.sound.sampled.AudioInputStream ais = AudioSystem.getAudioInputStream(file)) {
                 javax.sound.sampled.Clip clip = AudioSystem.getClip();
                 clip.open(ais);
+                applyGain(clip);
+                ACTIVE_CLIPS.add(clip);
                 clip.addLineListener(event -> {
                     if (event.getType() == javax.sound.sampled.LineEvent.Type.STOP) {
+                        ACTIVE_CLIPS.remove(clip);
                         clip.close();
                     }
                 });
@@ -95,14 +151,72 @@ public final class SoundEffects {
         return false;
     }
 
+    public static File findAudioFile(String fileName) {
+        if (fileName == null || fileName.isBlank()) return null;
+        String relativePath = "assets/audio/" + fileName;
+        Path workingDirectory = Paths.get("").toAbsolutePath();
+        for (Path current = workingDirectory; current != null; current = current.getParent()) {
+            File candidate = current.resolve(relativePath).toFile();
+            if (candidate.isFile()) return candidate;
+            candidate = current.resolve("PaintHeist").resolve(relativePath).toFile();
+            if (candidate.isFile()) return candidate;
+        }
+        try {
+            Path codeLocation = Paths.get(SoundEffects.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI());
+            if (!java.nio.file.Files.isDirectory(codeLocation)) {
+                codeLocation = codeLocation.getParent();
+            }
+            for (Path current = codeLocation; current != null; current = current.getParent()) {
+                File candidate = current.resolve(relativePath).toFile();
+                if (candidate.isFile()) return candidate;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
     private static void playBuffer(byte[] data) {
         try (SourceDataLine line = AudioSystem.getSourceDataLine(FORMAT)) {
             line.open(FORMAT);
             line.start();
-            line.write(data, 0, data.length);
+            line.write(scaleBuffer(data), 0, data.length);
             line.drain();
         } catch (LineUnavailableException | SecurityException | IllegalArgumentException ignored) {
             audioUnavailable = true;
+        }
+    }
+
+    private static byte[] scaleBuffer(byte[] data) {
+        float scale = muted ? 0.0f : volume;
+        if (scale >= 1.0f) return data;
+        byte[] scaled = data.clone();
+        for (int i = 0; i + 1 < scaled.length; i += 2) {
+            short sample = (short) ((scaled[i] & 0xff) | (scaled[i + 1] << 8));
+            short adjusted = (short) Math.round(sample * scale);
+            scaled[i] = (byte) adjusted;
+            scaled[i + 1] = (byte) (adjusted >> 8);
+        }
+        return scaled;
+    }
+
+    private static void applyGain(javax.sound.sampled.Clip clip) {
+        try {
+            javax.sound.sampled.FloatControl gain =
+                (javax.sound.sampled.FloatControl) clip.getControl(
+                    javax.sound.sampled.FloatControl.Type.MASTER_GAIN);
+            float effectiveVolume = muted ? 0.0f : volume;
+            float decibels = effectiveVolume <= 0.0f
+                ? gain.getMinimum()
+                : (float) (20.0 * Math.log10(effectiveVolume));
+            gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), decibels)));
+        } catch (IllegalArgumentException | IllegalStateException ignored) {
+        }
+    }
+
+    private static void applyActiveClipGain() {
+        for (javax.sound.sampled.Clip clip : ACTIVE_CLIPS) {
+            applyGain(clip);
         }
     }
 

@@ -203,7 +203,7 @@ public final class MuseumLevel {
             rects(
                 r(440, 70, 20, 340), r(440, 540, 20, 420),
                 r(1320, 70, 20, 340), r(1320, 540, 20, 420),
-                r(24, 480, 180, 20), r(260, 480, 180, 20),
+                r(24, 480, 180, 20), r(260, 480, 178, 20),
                 r(880, 70, 20, 300), r(880, 500, 20, 460)
             ),
             rects(r(120, 220, 56, 62), r(560, 220, 90, 48), r(1020, 220, 56, 62), r(1460, 220, 56, 62),
@@ -332,7 +332,7 @@ public final class MuseumLevel {
     private static List<SecretPassage.Data> createSecretPassages(int levelId) {
         if (levelId == 2) {
             return Collections.singletonList(new SecretPassage.Data("Servants' route",
-                r(96, 130, 28, 28), r(836, 420, 28, 28)));
+                r(96, 130, 28, 28), r(836, 130, 28, 28)));
         }
         if (levelId == 3) {
             return Collections.singletonList(new SecretPassage.Data("Pillar gallery passage",
@@ -364,9 +364,9 @@ public final class MuseumLevel {
                 return Arrays.asList(
                     new InteractiveDoor.Data(20, "Royal Corridor Door", 380, 390, 20, 130, false),
                     new InteractiveDoor.Data(21, "Throne Room Door", 740, 350, 20, 130, false),
-                    new InteractiveDoor.Data(22, "East Chamber Door", 1240, 390, 20, 130, false),
+                    new InteractiveDoor.Data(22, "East Chamber Door", 1230, 390, 40, 130, false),
                     new InteractiveDoor.Data(23, "Ante-chamber Door", 184, 460, 56, 20, true),
-                    new InteractiveDoor.Data(24, "Lower Gallery Door", 660, 460, 66, 20, true)
+                    new InteractiveDoor.Data(24, "Lower Gallery Door", 760, 480, 66, 20, true)
                 );
             case 3:
                 return Arrays.asList(

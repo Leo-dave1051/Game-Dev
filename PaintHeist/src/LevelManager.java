@@ -318,8 +318,13 @@ public final class LevelManager {
             lightingEnabled = !"false".equalsIgnoreCase(props.getProperty("lightingEnabled", "true"));
             visionConesEnabled = !"false".equalsIgnoreCase(props.getProperty("visionConesEnabled", "true"));
             promptsEnabled = !"false".equalsIgnoreCase(props.getProperty("promptsEnabled", "true"));
-            if ("true".equalsIgnoreCase(props.getProperty("muted", "false")) != SoundEffects.isMuted()) {
-                SoundEffects.toggleMute();
+            if (!SoundEffects.isMuteCustomized()) {
+                SoundEffects.applySavedMute(
+                    "true".equalsIgnoreCase(props.getProperty("muted", "false")));
+            }
+            if (!SoundEffects.isVolumeCustomized()) {
+                SoundEffects.applySavedVolume(
+                    parseFloat(props.getProperty("volume"), 1.0f));
             }
             for (String key : ALL_EQUIPMENT) {
                 if ("true".equalsIgnoreCase(props.getProperty("upgrade." + key, "false"))) {
@@ -362,6 +367,7 @@ public final class LevelManager {
         props.setProperty("visionConesEnabled", Boolean.toString(visionConesEnabled));
         props.setProperty("promptsEnabled", Boolean.toString(promptsEnabled));
         props.setProperty("muted", Boolean.toString(SoundEffects.isMuted()));
+        props.setProperty("volume", Float.toString(SoundEffects.getVolume()));
         for (String key : ALL_EQUIPMENT) {
             props.setProperty("upgrade." + key, Boolean.toString(ownedUpgrades.contains(key)));
             props.setProperty("equipped." + key, Boolean.toString(equippedItems.contains(key)));
@@ -381,6 +387,16 @@ public final class LevelManager {
         if (value == null) return fallback;
         try {
             return Integer.parseInt(value.trim());
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+
+    }
+
+    private static float parseFloat(String value, float fallback) {
+        if (value == null) return fallback;
+        try {
+            return Float.parseFloat(value.trim());
         } catch (NumberFormatException exception) {
             return fallback;
         }

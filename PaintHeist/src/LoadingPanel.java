@@ -9,6 +9,10 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
+import java.awt.Cursor;
+import java.awt.Rectangle;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.Random;
@@ -22,6 +26,13 @@ public class LoadingPanel extends JPanel {
     private static final int BAR_Y = 445;
     private static final int BAR_WIDTH = 440;
     private static final int BAR_HEIGHT = 16;
+    private static final int SPEAKER_X = 858;
+    private static final int SPEAKER_Y = 486;
+    private static final int SPEAKER_SIZE = 34;
+    private static final int VOLUME_X = 870;
+    private static final int VOLUME_Y = 360;
+    private static final int VOLUME_WIDTH = 10;
+    private static final int VOLUME_HEIGHT = 100;
     private static final int FINAL_ANIMATION_TICKS = 20;
 
     private static final String[] HEIST_TIPS = {
@@ -46,6 +57,7 @@ public class LoadingPanel extends JPanel {
     private final Consumer<GamePanel.Assets> onFinished;
     private GamePanel.Assets assets;
     private boolean finished;
+    private boolean draggingVolume;
 
     private static final Color GOLD = new Color(225, 181, 100);
     private static final Color GOLD_BRIGHT = new Color(255, 219, 142);
@@ -59,6 +71,43 @@ public class LoadingPanel extends JPanel {
         setBackground(OBSIDIAN);
         setPreferredSize(new Dimension(VIRTUAL_WIDTH, VIRTUAL_HEIGHT));
         setDoubleBuffered(true);
+        setFocusable(true);
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                Point2D.Double virtual = toVirtual(event.getX(), event.getY());
+                if (speakerBounds().contains(virtual.x, virtual.y)) {
+                    SoundEffects.toggleMute();
+                    repaint();
+                } else if (volumeTrackBounds().contains(virtual.x, virtual.y)) {
+                    draggingVolume = true;
+                    updateVolume(virtual.y);
+                    repaint();
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent event) {
+                draggingVolume = false;
+            }
+        });
+        addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseDragged(MouseEvent event) {
+                if (!draggingVolume) return;
+                updateVolume(toVirtual(event.getX(), event.getY()).y);
+                repaint();
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent event) {
+                Point2D.Double virtual = toVirtual(event.getX(), event.getY());
+                setCursor(speakerBounds().contains(virtual.x, virtual.y)
+                    || volumeTrackBounds().contains(virtual.x, virtual.y)
+                    ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+                    : Cursor.getDefaultCursor());
+            }
+        });
 
         timer = new Timer(32, event -> {
             if (progress < 100) progress++;
@@ -153,6 +202,8 @@ public class LoadingPanel extends JPanel {
         g.setColor(Color.WHITE);
         drawCentered(g, "INFILTRATING MUSEUM ARCHIVES... " + progress + "%", VIRTUAL_WIDTH / 2, BAR_Y + 36);
 
+        drawVolumeControl(g);
+
         // Dynamic Heist Tip Box
         drawTipBox(g, VIRTUAL_WIDTH / 2, BAR_Y + 54);
 
@@ -162,6 +213,61 @@ public class LoadingPanel extends JPanel {
         drawCentered(g, "404 TULOG PRODUCTIONS • HEIST ENGINE v2.0", VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT - 38);
 
         g.dispose();
+    }
+
+    private void drawVolumeControl(Graphics2D g) {
+        Rectangle speaker = speakerBounds();
+        boolean muted = SoundEffects.isMuted();
+        g.setColor(new Color(28, 25, 34, 230));
+        g.fillRoundRect(speaker.x, speaker.y, speaker.width, speaker.height, 8, 8);
+        g.setColor(muted ? new Color(150, 140, 150) : GOLD_BRIGHT);
+        g.drawRoundRect(speaker.x, speaker.y, speaker.width, speaker.height, 8, 8);
+
+        int cx = speaker.x + speaker.width / 2;
+        int cy = speaker.y + speaker.height / 2;
+        g.fillRect(cx - 8, cy - 5, 6, 10);
+        int[] coneX = {cx - 3, cx + 5, cx + 5, cx - 3};
+        int[] coneY = {cy - 5, cy - 10, cy + 10, cy + 5};
+        g.fillPolygon(coneX, coneY, 4);
+        if (!muted) {
+            g.drawArc(cx + 2, cy - 8, 13, 16, -55, 110);
+            g.drawArc(cx + 4, cy - 12, 18, 24, -55, 110);
+        } else {
+            g.drawLine(cx + 3, cy - 8, cx + 13, cy + 8);
+            g.drawLine(cx + 13, cy - 8, cx + 3, cy + 8);
+        }
+
+        Rectangle track = volumeTrackBounds();
+        g.setColor(new Color(75, 68, 80));
+        g.fillRoundRect(track.x, track.y, track.width, track.height, 6, 6);
+        int fillHeight = (int) Math.round(track.height * SoundEffects.getVolume());
+        g.setColor(muted ? new Color(120, 112, 120) : GOLD);
+        int fillY = track.y + track.height - fillHeight;
+        g.fillRoundRect(track.x, fillY, track.width, fillHeight, 6, 6);
+        g.setColor(GOLD_BRIGHT);
+        g.fillOval(track.x - 6, fillY - 6, track.width + 12, 12);
+    }
+
+    private Rectangle speakerBounds() {
+        return new Rectangle(SPEAKER_X, SPEAKER_Y, SPEAKER_SIZE, SPEAKER_SIZE);
+    }
+
+    private Rectangle volumeTrackBounds() {
+        return new Rectangle(VOLUME_X, VOLUME_Y, VOLUME_WIDTH, VOLUME_HEIGHT);
+    }
+
+    private Point2D.Double toVirtual(int mouseX, int mouseY) {
+        double scale = Math.min(getWidth() / (double) VIRTUAL_WIDTH,
+            getHeight() / (double) VIRTUAL_HEIGHT);
+        double offsetX = (getWidth() - VIRTUAL_WIDTH * scale) / 2.0;
+        double offsetY = (getHeight() - VIRTUAL_HEIGHT * scale) / 2.0;
+        return new Point2D.Double((mouseX - offsetX) / scale, (mouseY - offsetY) / scale);
+    }
+
+    private void updateVolume(double virtualY) {
+        Rectangle track = volumeTrackBounds();
+        float value = (float) ((track.y + track.height - virtualY) / track.height);
+        SoundEffects.setVolume(value);
     }
 
     private void drawFramedExhibit(Graphics2D g, int centerX, int topY) {

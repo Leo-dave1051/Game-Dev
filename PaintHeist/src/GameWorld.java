@@ -370,8 +370,6 @@ public final class GameWorld {
             if ((previousState != Guard.State.CHASE && guard.getState() == Guard.State.CHASE)
                 || (previousStage != Guard.DetectionStage.CHASE && guard.getDetectionStage() == Guard.DetectionStage.CHASE)) {
                 detectionIncidents++;
-                SoundEffects.play(SoundEffects.Cue.ALERT);
-                SoundEffects.playWav("chase.wav");
                 showMessage("INTRUDER DETECTED! Guards are chasing you!", 3.0);
 
                 // If guard is a supervisor or alert, coordinate nearby guards to converge

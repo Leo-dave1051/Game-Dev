@@ -92,6 +92,7 @@ public class GamePanel extends JPanel {
             System.arraycopy(strip, 0, four, 0, 4);
             return four;
         }
+
     }
 
     private static final int WIDTH = MuseumMap.WIDTH;
@@ -117,6 +118,7 @@ public class GamePanel extends JPanel {
     private static final int PAUSE_BTN_CONTINUE_Y = 236;
     private static final int PAUSE_BTN_RESTART_Y = 296;
     private static final int PAUSE_BTN_SELECT_Y = 356;
+    private static final int PAUSE_BTN_SETTINGS_Y = 416;
     private static final int GAMEOVER_BTN_RETRY_Y = 370;
     private static final int GAMEOVER_BTN_SELECT_Y = 430;
     private static final int LEVEL_SELECT_BACK_Y = 466;
@@ -126,6 +128,8 @@ public class GamePanel extends JPanel {
     private static final Rectangle MENU_QUIT_BOUNDS = new Rectangle(401, 466, 158, 57);
     private static final Rectangle MENU_SHOP_BOUNDS = new Rectangle(56, 52, 126, 59);
     private static final Rectangle MENU_GALLERY_BOUNDS = new Rectangle(768, 56, 136, 48);
+    private static final Rectangle MENU_SPEAKER_BOUNDS = new Rectangle(858, 496, 34, 34);
+    private static final Rectangle MENU_VOLUME_TRACK_BOUNDS = new Rectangle(870, 378, 10, 100);
 
     private final Set<String> pressedKeys = new HashSet<>();
     private final GameLoop gameLoop;
@@ -160,6 +164,7 @@ public class GamePanel extends JPanel {
     private String galleryInspectedPainting = null;
     private int customizePreviewDirection = 0;
     private int customizeTab = 0;
+    private boolean settingsReturnToPause;
     private double cameraX;
     private double cameraY;
     private MuseumMap.Painting forgeryPainting;
@@ -188,6 +193,7 @@ public class GamePanel extends JPanel {
     private boolean forgeryIsDrawing;
     private boolean showTutorialOverlay;
     private double brushSoundCooldown;
+    private boolean draggingVolume;
 
     public GamePanel() {
         this(loadAssets());
@@ -213,6 +219,26 @@ public class GamePanel extends JPanel {
             public void mousePressed(MouseEvent event) {
                 Point p = toCanvasPoint(event.getX(), event.getY());
                 if (p != null) {
+                    if (screen == Screen.MENU && MENU_SPEAKER_BOUNDS.contains(p)) {
+                        SoundEffects.toggleMute();
+                        levelManager.saveSettings();
+                        repaint();
+                        return;
+                    }
+                    if (screen == Screen.MENU && MENU_VOLUME_TRACK_BOUNDS.contains(p)) {
+                        draggingVolume = true;
+                        updateMenuVolume(p.y);
+                        levelManager.saveSettings();
+                        repaint();
+                        return;
+                    }
+                    if (screen == Screen.SETTINGS && settingsVolumeTrackBounds().contains(p)) {
+                        draggingVolume = true;
+                        updateSettingsVolume(p.x);
+                        levelManager.saveSettings();
+                        repaint();
+                        return;
+                    }
                     if (showTutorialOverlay) {
             showTutorialOverlay = false;
             levelManager.markTutorialSeen();
@@ -233,6 +259,18 @@ public class GamePanel extends JPanel {
                 if (p != null) {
                     hoverX = p.x;
                     hoverY = p.y;
+                    if (screen == Screen.MENU && draggingVolume) {
+                        updateMenuVolume(p.y);
+                        levelManager.saveSettings();
+                        repaint();
+                        return;
+                    }
+                    if (screen == Screen.SETTINGS && draggingVolume) {
+                        updateSettingsVolume(p.x);
+                        levelManager.saveSettings();
+                        repaint();
+                        return;
+                    }
                     if (showTutorialOverlay) {
             showTutorialOverlay = false;
             levelManager.markTutorialSeen();
@@ -247,6 +285,7 @@ public class GamePanel extends JPanel {
 
             @Override
             public void mouseReleased(MouseEvent event) {
+                draggingVolume = false;
                 Point p = toCanvasPoint(event.getX(), event.getY());
                 if (showTutorialOverlay) {
             showTutorialOverlay = false;
@@ -354,7 +393,8 @@ public class GamePanel extends JPanel {
             } else if (screen == Screen.PAUSED) {
                 clickable = buttonBounds(390, PAUSE_BTN_CONTINUE_Y).contains(hoverX, hoverY)
                     || buttonBounds(390, PAUSE_BTN_RESTART_Y).contains(hoverX, hoverY)
-                    || buttonBounds(390, PAUSE_BTN_SELECT_Y).contains(hoverX, hoverY);
+                    || buttonBounds(390, PAUSE_BTN_SELECT_Y).contains(hoverX, hoverY)
+                    || buttonBounds(390, PAUSE_BTN_SETTINGS_Y).contains(hoverX, hoverY);
             } else if (screen == Screen.CURATOR_INSPECTION) {
                 clickable = buttonBounds(390, 508).contains(hoverX, hoverY);
             } else if (screen == Screen.VICTORY) {
@@ -711,8 +751,18 @@ public class GamePanel extends JPanel {
             return;
         }
         if (screen == Screen.PLAYING || screen == Screen.PAUSED) togglePause();
-        else if (screen == Screen.LEVEL_SELECT || screen == Screen.SHOP || screen == Screen.CUSTOMIZE
-            || screen == Screen.SETTINGS || screen == Screen.GALLERY) {
+        else if (screen == Screen.SETTINGS) {
+            if (settingsReturnToPause) {
+                settingsReturnToPause = false;
+                screen = Screen.PAUSED;
+            } else {
+                screen = Screen.MENU;
+            }
+            uiToast = "";
+            updateCursor();
+            repaint();
+        } else if (screen == Screen.LEVEL_SELECT || screen == Screen.SHOP || screen == Screen.CUSTOMIZE
+            || screen == Screen.GALLERY) {
             uiToast = "";
             screen = Screen.MENU;
             updateCursor();
@@ -742,6 +792,7 @@ public class GamePanel extends JPanel {
             } else if (MENU_SETTINGS_BOUNDS.contains(x, y)) {
                 SoundEffects.play(SoundEffects.Cue.CLICK);
                 uiToast = "";
+                settingsReturnToPause = false;
                 screen = Screen.SETTINGS;
                 updateCursor();
                 repaint();
@@ -856,6 +907,13 @@ public class GamePanel extends JPanel {
                 gameLoop.stop();
                 pressedKeys.clear();
                 screen = Screen.LEVEL_SELECT;
+                updateCursor();
+                repaint();
+            } else if (buttonBounds(390, PAUSE_BTN_SETTINGS_Y).contains(x, y)) {
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                uiToast = "";
+                settingsReturnToPause = true;
+                screen = Screen.SETTINGS;
                 updateCursor();
                 repaint();
             }
@@ -2763,12 +2821,52 @@ public class GamePanel extends JPanel {
         drawImageButton(g, uiAssets.btnCustomize, MENU_CUSTOMIZE_BOUNDS, "CUSTOMIZE", false);
         drawImageButton(g, uiAssets.btnSettings, MENU_SETTINGS_BOUNDS, "SETTINGS", false);
         drawImageButton(g, uiAssets.btnQuit, MENU_QUIT_BOUNDS, "QUIT", false);
+        drawMenuVolumeControl(g);
 
         g.setColor(new Color(10, 12, 18, 175));
         g.fillRoundRect(WIDTH / 2 - 205, 535, 410, 22, 8, 8);
         g.setFont(new Font("Monospaced", Font.PLAIN, 11));
         g.setColor(new Color(215, 206, 212));
         drawCentered(g, "F11 TO TOGGLE FULL SCREEN   |   404Tulog Productions", WIDTH / 2, 550);
+    }
+
+    private void drawMenuVolumeControl(Graphics2D g) {
+        Rectangle speaker = MENU_SPEAKER_BOUNDS;
+        boolean muted = SoundEffects.isMuted();
+        g.setColor(new Color(28, 25, 34, 230));
+        g.fillRoundRect(speaker.x, speaker.y, speaker.width, speaker.height, 8, 8);
+        g.setColor(muted ? new Color(150, 140, 150) : new Color(255, 219, 142));
+        g.drawRoundRect(speaker.x, speaker.y, speaker.width, speaker.height, 8, 8);
+
+        int cx = speaker.x + speaker.width / 2;
+        int cy = speaker.y + speaker.height / 2;
+        g.fillRect(cx - 8, cy - 5, 6, 10);
+        int[] coneX = {cx - 3, cx + 5, cx + 5, cx - 3};
+        int[] coneY = {cy - 5, cy - 10, cy + 10, cy + 5};
+        g.fillPolygon(coneX, coneY, 4);
+        if (!muted) {
+            g.drawArc(cx + 2, cy - 8, 13, 16, -55, 110);
+            g.drawArc(cx + 4, cy - 12, 18, 24, -55, 110);
+        } else {
+            g.drawLine(cx + 3, cy - 8, cx + 13, cy + 8);
+            g.drawLine(cx + 13, cy - 8, cx + 3, cy + 8);
+        }
+
+        Rectangle track = MENU_VOLUME_TRACK_BOUNDS;
+        g.setColor(new Color(75, 68, 80));
+        g.fillRoundRect(track.x, track.y, track.width, track.height, 6, 6);
+        int fillHeight = (int) Math.round(track.height * SoundEffects.getVolume());
+        int fillY = track.y + track.height - fillHeight;
+        g.setColor(muted ? new Color(120, 112, 120) : new Color(225, 181, 100));
+        g.fillRoundRect(track.x, fillY, track.width, fillHeight, 6, 6);
+        g.setColor(new Color(255, 219, 142));
+        g.fillOval(track.x - 6, fillY - 6, track.width + 12, 12);
+    }
+
+    private void updateMenuVolume(int y) {
+        Rectangle track = MENU_VOLUME_TRACK_BOUNDS;
+        float value = (float) ((track.y + track.height - y) / (double) track.height);
+        SoundEffects.setVolume(value);
     }
 
     private void drawLevelSelect(Graphics2D g) {
@@ -4131,6 +4229,16 @@ public class GamePanel extends JPanel {
         return new Rectangle(160, 94 + row * 45, 640, 39);
     }
 
+    private Rectangle settingsVolumeTrackBounds() {
+        return new Rectangle(500, 106, 120, 14);
+    }
+
+    private void updateSettingsVolume(int x) {
+        Rectangle track = settingsVolumeTrackBounds();
+        float value = (float) ((x - track.x) / (double) track.width);
+        SoundEffects.setVolume(value);
+    }
+
     private int settingsRowAt(int x, int y) {
         for (int i = 0; i < 5; i++) {
             if (settingsRowBounds(i).contains(x, y)) return i;
@@ -4265,6 +4373,7 @@ public class GamePanel extends JPanel {
             int swW = 144, swH = 26;
             int swX = row.x + row.width - swW - 10, swY = row.y + (row.height - swH) / 2;
             drawHardwareToggleSwitch(g, swX, swY, swW, swH, states[i], stateLabels[i], i == 0);
+            if (i == 0) drawSettingsVolumeBar(g);
         }
 
         // Tactile Keybindings Console
@@ -4345,6 +4454,21 @@ public class GamePanel extends JPanel {
             drawCentered(g, uiToast, WIDTH / 2, 492);
         }
         drawButton(g, "BACK", 390, 508, false);
+    }
+
+    private void drawSettingsVolumeBar(Graphics2D g) {
+        Rectangle track = settingsVolumeTrackBounds();
+        g.setColor(new Color(70, 64, 76));
+        g.fillRoundRect(track.x, track.y + 4, track.width, 6, 6, 6);
+        int fillWidth = (int) Math.round(track.width * SoundEffects.getVolume());
+        g.setColor(SoundEffects.isMuted() ? new Color(120, 112, 120) : new Color(225, 181, 100));
+        g.fillRoundRect(track.x, track.y + 4, fillWidth, 6, 6, 6);
+        g.setColor(new Color(255, 219, 142));
+        g.fillOval(track.x + fillWidth - 6, track.y, 12, 14);
+        g.setFont(new Font("Monospaced", Font.BOLD, 9));
+        g.setColor(new Color(230, 195, 120));
+        g.drawString((int) Math.round(SoundEffects.getVolume() * 100) + "%",
+            track.x + track.width + 8, track.y + 11);
     }
 
     private void drawHardwareToggleSwitch(Graphics2D g, int x, int y, int w, int h, boolean on, String text, boolean isAudio) {
@@ -5424,7 +5548,7 @@ public class GamePanel extends JPanel {
             g.fillRect(0, 0, WIDTH, HEIGHT);
 
             int pw = 500;
-            int ph = 410;
+            int ph = 420;
             int px = (WIDTH - pw) / 2;
             int py = (HEIGHT - ph) / 2;
 
@@ -5473,10 +5597,13 @@ public class GamePanel extends JPanel {
             if (!first.isEmpty()) drawButton(g, first, 390, PAUSE_BTN_CONTINUE_Y, true);
             if (!second.isEmpty()) drawButton(g, second, 390, PAUSE_BTN_RESTART_Y, false);
             drawButton(g, third, 390, PAUSE_BTN_SELECT_Y, false);
+            if (screen == Screen.PAUSED) {
+                drawButton(g, "SETTINGS", 390, PAUSE_BTN_SETTINGS_Y, false);
+            }
 
             // Hotkey quick-reference bar
             int kx = bx;
-            int ky = py + 332;
+            int ky = py + 386;
             int kw = bw;
             int kh = 34;
             g.setColor(new Color(10, 20, 36, 180));

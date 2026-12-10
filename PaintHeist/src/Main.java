@@ -23,12 +23,13 @@ public class Main {
     private static JFrame window;
     private static Rectangle windowedBounds;
     private static boolean fullScreen;
-    private static Clip backgroundMusicClip;
+    private static volatile Clip backgroundMusicClip;
     private static long backgroundMusicGeneration;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             window = new JFrame("PaintHeist");
+            SoundEffects.addStateListener(Main::applyBackgroundMusicVolume);
             startBackgroundMusic("menu.wav");
 
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -143,18 +144,7 @@ public class Main {
             generation = backgroundMusicGeneration;
         }
         new Thread(() -> {
-            String[] candidates = {
-                "assets/audio/" + fileName,
-                "../assets/audio/" + fileName
-            };
-            File bgmFile = null;
-            for (String path : candidates) {
-                File f = new File(path);
-                if (f.exists()) {
-                    bgmFile = f;
-                    break;
-                }
-            }
+            File bgmFile = SoundEffects.findAudioFile(fileName);
             if (bgmFile == null) return;
             try (AudioInputStream stream = javax.sound.sampled.AudioSystem.getAudioInputStream(bgmFile)) {
                 Clip clip = javax.sound.sampled.AudioSystem.getClip();
@@ -165,6 +155,7 @@ public class Main {
                         return;
                     }
                     backgroundMusicClip = clip;
+                    applyBackgroundMusicVolume();
                     clip.loop(Clip.LOOP_CONTINUOUSLY);
                 }
             } catch (Exception exception) {
@@ -172,6 +163,22 @@ public class Main {
                 exception.printStackTrace();
             }
         }, "BGM-Thread").start();
+    }
+
+    private static void applyBackgroundMusicVolume() {
+        Clip clip = backgroundMusicClip;
+        if (clip == null) return;
+        try {
+            javax.sound.sampled.FloatControl gain =
+                (javax.sound.sampled.FloatControl) clip.getControl(
+                    javax.sound.sampled.FloatControl.Type.MASTER_GAIN);
+            float effectiveVolume = SoundEffects.isMuted() ? 0.0f : SoundEffects.getVolume();
+            float decibels = effectiveVolume <= 0.0f
+                ? gain.getMinimum()
+                : (float) (20.0 * Math.log10(effectiveVolume));
+            gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), decibels)));
+        } catch (IllegalArgumentException | IllegalStateException ignored) {
+        }
     }
 
     private static void stopBackgroundMusic() {
