@@ -1,0 +1,106 @@
+    // 12. ROPE BARRIER (Velvet Museum Stanchion)
+    private static BufferedImage generateRopeBarrier() {
+        int w = 120, h = 48;
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+
+        // Drop shadow for posts
+        g.setColor(new Color(0, 0, 0, 75));
+        g.fillOval(6, h - 8, 20, 8);
+        g.fillOval(w - 26, h - 8, 20, 8);
+
+        Color cBrassDark = new Color(135, 95, 25);
+        Color cBrassMid = new Color(205, 160, 55);
+        Color cBrassLight = new Color(255, 225, 95);
+
+        // Left Post Base & Stem
+        g.setColor(cBrassDark);
+        g.fillOval(8, h - 10, 16, 6);
+        g.setColor(cBrassMid);
+        g.fillOval(9, h - 10, 14, 5);
+        g.fillRect(14, 12, 4, h - 22);
+        g.setColor(cBrassLight);
+        g.drawLine(15, 12, 15, h - 10);
+        // Top spherical finial
+        g.setColor(cBrassMid);
+        g.fillOval(12, 6, 8, 8);
+        g.setColor(cBrassLight);
+        g.fillOval(13, 7, 4, 4);
+
+        // Right Post Base & Stem
+        g.setColor(cBrassDark);
+        g.fillOval(w - 24, h - 10, 16, 6);
+        g.setColor(cBrassMid);
+        g.fillOval(w - 23, h - 10, 14, 5);
+        g.fillRect(w - 18, 12, 4, h - 22);
+        g.setColor(cBrassLight);
+        g.drawLine(w - 17, 12, w - 17, h - 10);
+        // Top spherical finial
+        g.setColor(cBrassMid);
+        g.fillOval(w - 20, 6, 8, 8);
+        g.setColor(cBrassLight);
+        g.fillOval(w - 19, 7, 4, 4);
+
+        // Sagging Red Velvet Rope between posts
+        Color cRopeDark = new Color(95, 15, 25);
+        Color cRopeMid = new Color(175, 30, 48);
+        Color cRopeLight = new Color(225, 55, 75);
+
+        for (int x = 16; x <= w - 16; x++) {
+            double t = (double)(x - 16) / (w - 32); // 0 to 1
+            // Parabola sag
+            double sag = Math.sin(t * Math.PI) * 16.0;
+            int ry = (int) Math.round(16 + sag);
+
+            g.setColor(cRopeDark);
+            g.fillRect(x, ry - 1, 1, 6);
+            g.setColor(cRopeMid);
+            g.fillRect(x, ry, 1, 4);
+            g.setColor(cRopeLight);
+            g.fillRect(x, ry, 1, 2);
+        }
+
+        // Brass hooks at ends
+        g.setColor(cBrassLight);
+        g.fillRect(15, 15, 3, 3);
+        g.fillRect(w - 18, 15, 3, 3);
+
+        g.dispose();
+        return img;
+    }
+
+    // 13. CAMERA WALL (Security Dome Camera)
+    private static BufferedImage generateCameraWall() {
+        int w = 32, h = 32;
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+
+        // Shadow
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fillOval(4, h - 8, w - 8, 8);
+
+        // Mounting Bracket
+        g.setColor(new Color(60, 65, 75));
+        g.fillRoundRect(6, 4, w - 12, 8, 3, 3);
+        g.setColor(new Color(110, 118, 135));
+        g.drawRoundRect(6, 4, w - 12, 8, 3, 3);
+
+        // Dark Tinted Glass Dome
+        g.setColor(new Color(25, 28, 35));
+        g.fillOval(7, 10, 18, 16);
+        g.setColor(new Color(55, 62, 78));
+        g.drawOval(7, 10, 18, 16);
+
+        // Camera Lens & Reflection
+        g.setColor(new Color(10, 12, 16));
+        g.fillOval(11, 14, 10, 9);
+        g.setColor(new Color(120, 160, 210, 140));
+        g.fillOval(12, 15, 4, 3); // optical glare
+
+        // Red Optical Tracking LED
+        g.setColor(new Color(255, 40, 40));
+        g.fillOval(20, 17, 3, 3);
+
+        g.dispose();
+        return img;
+    }

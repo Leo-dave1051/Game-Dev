@@ -1,0 +1,92 @@
+    // 5. STATUE LION (Imperial Guardian Lion on Plinth)
+    private static BufferedImage generateStatueLion() {
+        int w = 68, h = 54;
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+
+        // Shadow
+        g.setColor(new Color(0, 0, 0, 85));
+        g.fillOval(4, h - 10, w - 8, 10);
+
+        // Stone Base
+        Color cStoneDark = new Color(85, 88, 95);
+        Color cStoneMid = new Color(135, 138, 148);
+        Color cStoneLight = new Color(185, 190, 200);
+
+        // Pedestal base step
+        g.setColor(cStoneDark);
+        g.fillRect(6, h - 14, w - 12, 12);
+        g.setColor(cStoneMid);
+        g.fillRect(8, h - 13, w - 16, 9);
+        g.setColor(cStoneLight);
+        g.drawLine(8, h - 13, w - 9, h - 13);
+
+        // Carved Lion Body
+        Color cLionOutline = new Color(75, 78, 85);
+        Color cLionDark = new Color(110, 114, 124);
+        Color cLionMid = new Color(155, 160, 172);
+        Color cLionLight = new Color(195, 200, 212);
+        Color cLionHighlight = new Color(225, 230, 240);
+
+        // Hindquarters & arched back
+        g.setColor(cLionOutline);
+        g.fillRoundRect(10, h - 34, 30, 22, 8, 8);
+        g.setColor(cLionDark);
+        g.fillRoundRect(12, h - 33, 26, 19, 7, 7);
+        g.setColor(cLionMid);
+        g.fillRoundRect(14, h - 32, 22, 16, 6, 6);
+        g.setColor(cLionLight);
+        g.drawArc(14, h - 32, 18, 14, 90, 140); // muscular back highlight
+
+        // Forelegs & Broad Chest
+        g.setColor(cLionOutline);
+        g.fillRoundRect(34, h - 36, 20, 24, 6, 6);
+        g.setColor(cLionDark);
+        g.fillRoundRect(36, h - 35, 16, 21, 5, 5);
+        g.setColor(cLionMid);
+        g.fillRoundRect(38, h - 34, 12, 18, 4, 4);
+
+        // Sculpted front paws resting on pedestal edge
+        g.setColor(cLionLight);
+        g.fillRoundRect(36, h - 17, 8, 5, 2, 2);
+        g.fillRoundRect(46, h - 17, 8, 5, 2, 2);
+        g.setColor(cLionOutline);
+        g.drawLine(39, h - 16, 39, h - 13);
+        g.drawLine(49, h - 16, 49, h - 13);
+
+        // Full Majestic Lion Mane (layered radial arcs)
+        g.setColor(cLionOutline);
+        g.fillOval(34, h - 48, 26, 26);
+        g.setColor(cLionDark);
+        g.fillOval(36, h - 47, 22, 22);
+        g.setColor(cLionMid);
+        g.fillOval(38, h - 45, 18, 18);
+        // Mane tufts / locks
+        g.setColor(cLionLight);
+        g.drawArc(35, h - 47, 10, 10, 90, 180);
+        g.drawArc(49, h - 47, 10, 10, 270, 180);
+        g.drawArc(42, h - 48, 12, 10, 0, 180);
+
+        // Lion Face & Muzzle
+        g.setColor(cLionLight);
+        g.fillOval(44, h - 42, 14, 13);
+        g.setColor(cLionHighlight);
+        g.fillOval(48, h - 40, 9, 8); // snout
+        // Nose & Eyes
+        g.setColor(cLionOutline);
+        g.fillRect(54, h - 38, 3, 2); // nose
+        g.fillRect(49, h - 41, 2, 2); // eye
+        // Ears
+        g.setColor(cLionMid);
+        g.fillOval(39, h - 48, 5, 5);
+        g.fillOval(51, h - 48, 5, 5);
+
+        // Tail curled along flank
+        g.setColor(cLionOutline);
+        g.drawArc(8, h - 32, 14, 18, 90, 180);
+        g.setColor(cLionLight);
+        g.fillOval(8, h - 22, 4, 4); // tail tuft
+
+        g.dispose();
+        return img;
+    }
