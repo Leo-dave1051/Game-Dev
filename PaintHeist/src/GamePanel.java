@@ -133,6 +133,18 @@ public class GamePanel extends JPanel {
     private final BufferedImage[][] playerSpriteFrames;
     private final BufferedImage[][][] guardSprites;
     private final Assets uiAssets;
+    private static final String[] VARIANT_FOLDERS = {
+        "thief", "thief_yellow", "thief_orange", "thief_green", "thief_blue"
+    };
+    private static final String[][] ACCESSORY_FOLDERS = {
+        null,
+        {"burglar_mask", "burglar_mask", "burglar_mask_orange", "burglar_mask_green", "burglar_mask_blue"},
+        {"gold_monocle", "gold_monocle", "gold_monocle_orange", "gold_monocle_green", "gold_monocle_blue"},
+        {"tactical_visor", "tactical_visor", "tactical_visor_orange", "tactical_visor_green", "tactical_visor_blue"},
+        {"cat_ears", "cat_ears", "cat_ears_orange", "cat_ears_green", "cat_ears_blue"}
+    };
+    private static BufferedImage[][][] playerVariantFrames;
+    private static BufferedImage[][][][] accessoryVariantFrames;
     private final Map<BufferedImage, BufferedImage[]> tintedPlayerCache = new HashMap<>();
     private GameWorld world;
     private LevelManager.Result lastResult;
@@ -158,6 +170,14 @@ public class GamePanel extends JPanel {
     private Color forgeryPreviousColor = Color.WHITE;
     private int forgeryBrushSize = 7;
     private boolean forgeryFillMode;
+    private boolean forgeryBlurMode;
+    private float forgeryHue = 0f;
+    private float forgerySat = 0f;
+    private float forgeryBri = 0f;
+    private BufferedImage colorWheelImage;
+    private boolean forgeryDraggingWheel;
+    private boolean forgeryDraggingBri;
+    private boolean forgeryDraggingSize;
     private boolean forgeryZoomed;
     private boolean forgeryGridEnabled;
     private double forgeryTimeRemaining = 300.0;
@@ -166,10 +186,12 @@ public class GamePanel extends JPanel {
     private int forgeryAccuracyPreview;
     private ForgeryEvaluator.EvaluationBreakdown forgeryBreakdownPreview;
     private boolean forgeryIsDrawing;
+    private boolean showTutorialOverlay;
     private double brushSoundCooldown;
 
     public GamePanel() {
         this(loadAssets());
+        showTutorialOverlay = levelManager.shouldShowTutorial();
     }
 
     GamePanel(Assets assets) {
@@ -191,7 +213,13 @@ public class GamePanel extends JPanel {
             public void mousePressed(MouseEvent event) {
                 Point p = toCanvasPoint(event.getX(), event.getY());
                 if (p != null) {
-                    if (screen == Screen.FORGERY) {
+                    if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
+        if (screen == Screen.FORGERY) {
                         handleForgeryMouseDown(p.x, p.y);
                     } else {
                         handleClick(p.x, p.y);
@@ -205,7 +233,13 @@ public class GamePanel extends JPanel {
                 if (p != null) {
                     hoverX = p.x;
                     hoverY = p.y;
-                    if (screen == Screen.FORGERY) {
+                    if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
+        if (screen == Screen.FORGERY) {
                         handleForgeryMouseDrag(p.x, p.y);
                     }
                 }
@@ -214,7 +248,13 @@ public class GamePanel extends JPanel {
             @Override
             public void mouseReleased(MouseEvent event) {
                 Point p = toCanvasPoint(event.getX(), event.getY());
-                if (screen == Screen.FORGERY) {
+                if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
+        if (screen == Screen.FORGERY) {
                     handleForgeryMouseUp(p == null ? -1 : p.x, p == null ? -1 : p.y);
                 }
             }
@@ -232,7 +272,13 @@ public class GamePanel extends JPanel {
             public void mouseExited(MouseEvent event) {
                 hoverX = -1;
                 hoverY = -1;
-                if (screen == Screen.FORGERY) {
+                if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
+        if (screen == Screen.FORGERY) {
                     handleForgeryMouseUp(-1, -1);
                 }
                 setCursor(Cursor.getDefaultCursor());
@@ -256,6 +302,8 @@ public class GamePanel extends JPanel {
     }
 
     private void updateCursor() {
+        // Keep the custom paintbrush cursor set on the window/content pane.
+        if (true) return;
         if (screen == Screen.FORGERY) {
             if (hoverX >= 0 && hoverY >= 0) {
                 if (getForgeryCanvasScreenBounds().contains(hoverX, hoverY)) {
@@ -422,21 +470,39 @@ public class GamePanel extends JPanel {
             if (screen == Screen.FORGERY) redoForgeryStroke();
         });
         bindAction("X", "zoomTool", () -> {
-            if (screen == Screen.FORGERY) {
+            if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
+        if (screen == Screen.FORGERY) {
                 forgeryZoomed = !forgeryZoomed;
                 SoundEffects.play(SoundEffects.Cue.CLICK);
                 repaint();
             }
         });
         bindAction("B", "brushTool", () -> {
-            if (screen == Screen.FORGERY) {
+            if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
+        if (screen == Screen.FORGERY) {
                 forgeryFillMode = false;
                 SoundEffects.play(SoundEffects.Cue.CLICK);
                 repaint();
             }
         });
         bindAction("K", "fillTool", () -> {
-            if (screen == Screen.FORGERY) {
+            if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
+        if (screen == Screen.FORGERY) {
                 forgeryFillMode = true;
                 SoundEffects.play(SoundEffects.Cue.CLICK);
                 repaint();
@@ -482,6 +548,7 @@ public class GamePanel extends JPanel {
         } else if (code == KeyEvent.VK_G || code == KeyEvent.VK_1 || code == KeyEvent.VK_NUMPAD1) {
             if (screen == Screen.PLAYING && world != null) {
                 world.deploySmokeBomb();
+                SoundEffects.playWav("smoke.wav");
             }
         } else if (code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT) {
             if (screen == Screen.CUSTOMIZE) {
@@ -626,6 +693,12 @@ public class GamePanel extends JPanel {
     }
 
     private void handleEscape() {
+        if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
         if (screen == Screen.FORGERY) {
             abortForgery();
             return;
@@ -637,14 +710,14 @@ public class GamePanel extends JPanel {
             repaint();
             return;
         }
-        if (screen == Screen.PLAYING) togglePause();
+        if (screen == Screen.PLAYING || screen == Screen.PAUSED) togglePause();
         else if (screen == Screen.LEVEL_SELECT || screen == Screen.SHOP || screen == Screen.CUSTOMIZE
             || screen == Screen.SETTINGS || screen == Screen.GALLERY) {
             uiToast = "";
             screen = Screen.MENU;
             updateCursor();
             repaint();
-        } else if (screen == Screen.PAUSED || screen == Screen.VICTORY || screen == Screen.GAME_OVER || screen == Screen.CURATOR_INSPECTION) {
+        } else if (screen == Screen.VICTORY || screen == Screen.GAME_OVER || screen == Screen.CURATOR_INSPECTION) {
             gameLoop.stop();
             pressedKeys.clear();
             screen = Screen.LEVEL_SELECT;
@@ -779,7 +852,13 @@ public class GamePanel extends JPanel {
         } else if (screen == Screen.PAUSED) {
             if (buttonBounds(390, PAUSE_BTN_CONTINUE_Y).contains(x, y)) resumeGame();
             else if (buttonBounds(390, PAUSE_BTN_RESTART_Y).contains(x, y)) startGame();
-            else if (buttonBounds(390, PAUSE_BTN_SELECT_Y).contains(x, y)) handleEscape();
+            else if (buttonBounds(390, PAUSE_BTN_SELECT_Y).contains(x, y)) {
+                gameLoop.stop();
+                pressedKeys.clear();
+                screen = Screen.LEVEL_SELECT;
+                updateCursor();
+                repaint();
+            }
         } else if (screen == Screen.CURATOR_INSPECTION) {
             if (buttonBounds(390, 508).contains(x, y)) {
                 SoundEffects.play(SoundEffects.Cue.CLICK);
@@ -843,6 +922,12 @@ public class GamePanel extends JPanel {
 
     private void updateGame(double dt) {
         if (world == null) return;
+        if (showTutorialOverlay) {
+            showTutorialOverlay = false;
+            levelManager.markTutorialSeen();
+            repaint();
+            return;
+        }
         if (screen == Screen.FORGERY) {
             updateForgery(dt);
             repaint();
@@ -927,7 +1012,10 @@ public class GamePanel extends JPanel {
         g.scale(scale, scale);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        if (screen == Screen.MENU) drawMenu(g);
+        if (screen == Screen.MENU) {
+            drawMenu(g);
+            if (showTutorialOverlay) drawTutorialOverlay(g);
+        }
         else if (screen == Screen.LEVEL_SELECT) drawLevelSelect(g);
         else if (screen == Screen.SHOP) drawShop(g);
         else if (screen == Screen.CUSTOMIZE) drawCustomize(g);
@@ -988,6 +1076,7 @@ public class GamePanel extends JPanel {
         worldG.dispose();
 
         if (screen == Screen.PLAYING) {
+            drawPlayerVisionVignette(g, game, camX, camY);
             drawHud(g, game);
             drawMinimap(g, game, camX, camY);
             if (levelManager.isPromptsEnabled()) {
@@ -997,6 +1086,24 @@ public class GamePanel extends JPanel {
                 drawHidingStealthVignette(g, game);
             }
         }
+    }
+
+    private void drawPlayerVisionVignette(Graphics2D g, GameWorld game, int camX, int camY) {
+        float px = (float) (game.getPlayerCenterX() - camX);
+        float py = (float) (game.getPlayerCenterY() - camY);
+        float radius = 340f;
+        RadialGradientPaint vignette = new RadialGradientPaint(
+            px, py, radius,
+            new float[]{0.0f, 0.45f, 0.80f, 1.0f},
+            new Color[]{
+                new Color(0, 0, 0, 0),
+                new Color(0, 0, 0, 45),
+                new Color(4, 6, 12, 165),
+                new Color(4, 6, 12, 225)
+            }
+        );
+        g.setPaint(vignette);
+        g.fillRect(0, 0, WIDTH, HEIGHT);
     }
 
     private void drawGuardVision(Graphics2D g, java.util.List<Guard> guards) {
@@ -1408,6 +1515,47 @@ public class GamePanel extends JPanel {
         g.fillRect(x - 3, y - 3, 6, 6);
     }
 
+    private BufferedImage gameLogoImage;
+
+    private BufferedImage getGameLogoImage() {
+        if (gameLogoImage != null) return gameLogoImage;
+        String[] candidates = {"assets/logo/paint_heist_logo.png", "../assets/logo/paint_heist_logo.png"};
+        for (String path : candidates) {
+            File f = new File(path);
+            if (f.exists()) {
+                try {
+                    gameLogoImage = ImageIO.read(f);
+                    if (gameLogoImage != null) return gameLogoImage;
+                } catch (IOException ignored) {}
+            }
+        }
+        return null;
+    }
+
+    private BufferedImage[] smokeBombFrames;
+
+    private BufferedImage[] getSmokeBombFrames() {
+        if (smokeBombFrames != null) return smokeBombFrames;
+        String[] candidates = {"assets/sprites/smoke_bomb_fx.png", "../assets/sprites/smoke_bomb_fx.png"};
+        for (String path : candidates) {
+            File f = new File(path);
+            if (f.exists()) {
+                try {
+                    BufferedImage sheet = ImageIO.read(f);
+                    if (sheet != null && sheet.getWidth() >= 4) {
+                        int fw = sheet.getWidth() / 4;
+                        smokeBombFrames = new BufferedImage[4];
+                        for (int i = 0; i < 4; i++) {
+                            smokeBombFrames[i] = sheet.getSubimage(i * fw, 0, fw, sheet.getHeight());
+                        }
+                        return smokeBombFrames;
+                    }
+                } catch (IOException ignored) {}
+            }
+        }
+        return null;
+    }
+
     private void drawSmokeScreen(Graphics2D g, GameWorld game) {
         if (!game.isSmokeActive()) return;
         double cx = game.getSmokeX();
@@ -1415,26 +1563,36 @@ public class GamePanel extends JPanel {
         double timer = game.getSmokeActiveTimer();
         int baseRadius = 82;
 
-        // Render soft multi-layered swirling smoke cloud puffs
-        double t = animationFrame * 0.08;
-        for (int i = 0; i < 9; i++) {
-            double angle = (i * 2.0 * Math.PI / 9.0) + Math.sin(t + i) * 0.4;
-            double dist = 24.0 + Math.cos(t * 0.8 + i * 1.3) * 28.0;
-            int px = (int) Math.round(cx + Math.cos(angle) * dist);
-            int py = (int) Math.round(cy + Math.sin(angle) * dist);
-            int puffR = 38 + (int) (Math.sin(t + i * 2) * 8);
+        BufferedImage[] frames = getSmokeBombFrames();
+        if (frames != null) {
+            int frameIdx = (int) ((animationFrame / 6) % frames.length);
+            int drawSize = baseRadius * 2;
+            Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(frames[frameIdx], (int) Math.round(cx - baseRadius), (int) Math.round(cy - baseRadius), drawSize, drawSize, null);
+            if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
+        } else {
+            // Render soft multi-layered swirling smoke cloud puffs
+            double t = animationFrame * 0.08;
+            for (int i = 0; i < 9; i++) {
+                double angle = (i * 2.0 * Math.PI / 9.0) + Math.sin(t + i) * 0.4;
+                double dist = 24.0 + Math.cos(t * 0.8 + i * 1.3) * 28.0;
+                int px = (int) Math.round(cx + Math.cos(angle) * dist);
+                int py = (int) Math.round(cy + Math.sin(angle) * dist);
+                int puffR = 38 + (int) (Math.sin(t + i * 2) * 8);
 
-            int alpha = (int) (65 + 30 * Math.sin(t + i));
-            g.setColor(new Color(215, 222, 235, Math.min(140, Math.max(30, alpha))));
-            g.fillOval(px - puffR, py - puffR, puffR * 2, puffR * 2);
-            g.setColor(new Color(110, 120, 138, Math.min(100, Math.max(20, alpha - 25))));
-            g.drawOval(px - puffR, py - puffR, puffR * 2, puffR * 2);
+                int alpha = (int) (65 + 30 * Math.sin(t + i));
+                g.setColor(new Color(215, 222, 235, Math.min(140, Math.max(30, alpha))));
+                g.fillOval(px - puffR, py - puffR, puffR * 2, puffR * 2);
+                g.setColor(new Color(110, 120, 138, Math.min(100, Math.max(20, alpha - 25))));
+                g.drawOval(px - puffR, py - puffR, puffR * 2, puffR * 2);
+            }
+
+            // Inner dense core
+            int coreAlpha = Math.min(180, (int) (110 + 40 * Math.sin(t * 1.5)));
+            g.setColor(new Color(230, 235, 245, coreAlpha));
+            g.fillOval((int) Math.round(cx - 36), (int) Math.round(cy - 36), 72, 72);
         }
-
-        // Inner dense core
-        int coreAlpha = Math.min(180, (int) (110 + 40 * Math.sin(t * 1.5)));
-        g.setColor(new Color(230, 235, 245, coreAlpha));
-        g.fillOval((int) Math.round(cx - 36), (int) Math.round(cy - 36), 72, 72);
 
         // Outer boundary ring
         g.setColor(new Color(200, 220, 245, 90));
@@ -1679,17 +1837,26 @@ public class GamePanel extends JPanel {
             "Guard Right Walk.png"
         };
 
+        String[] runDirectionFiles = {
+            "Guard Front Run.png",
+            "Guard Back Run.png",
+            "Guard Left Run.png",
+            "Guard Right Run.png"
+        };
+
         BufferedImage idleStrip = readGuardSpriteStrip("Guard Idle.png");
         BufferedImage[] walkStrips = new BufferedImage[directionFiles.length];
+        BufferedImage[] runStrips = new BufferedImage[runDirectionFiles.length];
         for (int i = 0; i < directionFiles.length; i++) {
             walkStrips[i] = readGuardSpriteStrip(directionFiles[i]);
+            runStrips[i] = readGuardSpriteStrip(runDirectionFiles[i]);
         }
 
         BufferedImage[][][] frames = new BufferedImage[3][4][4];
         for (int direction = 0; direction < 4; direction++) {
             frames[0][direction] = splitGuardSpriteStrip(idleStrip, 4);
             frames[1][direction] = splitGuardSpriteStrip(walkStrips[direction], 4);
-            frames[2][direction] = frames[1][direction].clone();
+            frames[2][direction] = splitGuardSpriteStrip(runStrips[direction], 4);
         }
         return frames;
     }
@@ -1840,6 +2007,61 @@ public class GamePanel extends JPanel {
     private static int getPlayerDirectionRow(double facingX, double facingY) {
         if (Math.abs(facingX) > Math.abs(facingY)) return facingX < 0 ? 2 : 3;
         return facingY < 0 ? 1 : 0;
+    }
+
+    private static BufferedImage[][] loadPlayerVariantFrames(String folder) {
+        try {
+            BufferedImage[] idleFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Idle.png"));
+            BufferedImage[] frontWalkFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Front Walk.png"));
+            BufferedImage[] backWalkFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Back.png"));
+            BufferedImage[] leftWalkFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Left Walk.png"));
+            BufferedImage[] rightWalkFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Right Walk.png"));
+            BufferedImage[] frontRunFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Front Run.png"));
+            BufferedImage[] backRunFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Back Run.png"));
+            BufferedImage[] leftRunFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Left Run.png"));
+            BufferedImage[] rightRunFrames = splitSpriteStrip(readVariantSpriteSheet(folder, "Right Run.png"));
+
+            BufferedImage[][] frames = new BufferedImage[SPRITE_ROWS][SPRITE_COLUMNS];
+            BufferedImage[][] directionalWalkFrames = {
+                buildAnimationFrames(frontWalkFrames),
+                buildAnimationFrames(backWalkFrames),
+                buildAnimationFrames(leftWalkFrames),
+                buildAnimationFrames(rightWalkFrames)
+            };
+            BufferedImage[][] directionalRunFrames = {
+                buildAnimationFrames(frontRunFrames),
+                buildAnimationFrames(backRunFrames),
+                buildAnimationFrames(leftRunFrames),
+                buildAnimationFrames(rightRunFrames)
+            };
+            for (int direction = 0; direction < 4; direction++) {
+                frames[ACTION_ROW_START[IDLE_ACTION] + direction] = buildAnimationFrames(idleFrames);
+            }
+            for (int action = WALK_ACTION; action < ACTION_ROW_START.length; action++) {
+                BufferedImage[][] actionFrames = action == RUN_ACTION ? directionalRunFrames : directionalWalkFrames;
+                for (int direction = 0; direction < 4; direction++) {
+                    frames[ACTION_ROW_START[action] + direction] = actionFrames[direction];
+                }
+            }
+            return frames;
+        } catch (IOException ignored) {
+            return null;
+        }
+    }
+
+    private static BufferedImage readVariantSpriteSheet(String folder, String fileName) throws IOException {
+        String[] candidates = {
+            "assets/sprites/" + folder + "/" + fileName,
+            "../assets/sprites/" + folder + "/" + fileName
+        };
+        for (String path : candidates) {
+            File file = new File(path);
+            if (file.exists()) {
+                BufferedImage img = ImageIO.read(file);
+                if (img != null) return img;
+            }
+        }
+        throw new IOException("Missing variant sprite: " + folder + "/" + fileName);
     }
 
     private static BufferedImage[][] loadPlayerSpriteFrames() {
@@ -2369,17 +2591,24 @@ public class GamePanel extends JPanel {
                     }
                 }
 
-                // Draw Paintings
+                // Draw Paintings (red before copying, green when done copying)
                 for (MuseumMap.Painting p : map.getPaintings()) {
                     int px = offX + (int) ((p.getX() + MuseumMap.Painting.WIDTH / 2.0) * sx);
                     int py = offY + (int) ((p.getY() + MuseumMap.Painting.HEIGHT / 2.0) * sy);
-                    if (p.isStolen()) {
+                    if (p.isCopied() || p.isStolen()) {
                         g.setColor(new Color(46, 204, 113));
-                        g.fillRect(px - 1, py - 1, 3, 3);
                     } else {
-                        g.setColor(new Color(255, 215, 0));
-                        g.fillRect(px - 1, py - 1, 3, 3);
+                        g.setColor(new Color(235, 65, 65));
                     }
+                    g.fillOval(px - 2, py - 2, 4, 4);
+                }
+
+                // Draw Exit in distinct cyan color
+                g.setColor(new Color(65, 215, 255));
+                for (Rectangle exit : map.getExits()) {
+                    int ex = offX + (int) (exit.getCenterX() * sx);
+                    int ey = offY + (int) (exit.getCenterY() * sy);
+                    g.fillRect(ex - 2, ey - 2, 5, 5);
                 }
 
                 // Draw Guards
@@ -2508,11 +2737,21 @@ public class GamePanel extends JPanel {
         drawCentered(g, "CREDITS: " + levelManager.getTotalRewards(), MENU_SHOP_BOUNDS.x + MENU_SHOP_BOUNDS.width / 2, MENU_SHOP_BOUNDS.y + MENU_SHOP_BOUNDS.height + 15);
         drawBadgeButton(g, uiAssets.frameBadge, MENU_GALLERY_BOUNDS, "GALLERY");
 
-        g.setFont(new Font("Monospaced", Font.BOLD, 44));
-        g.setColor(new Color(12, 10, 16, 190));
-        drawCentered(g, "PAINTHEIST", WIDTH / 2 + 2, 95);
-        g.setColor(new Color(255, 219, 142));
-        drawCentered(g, "PAINTHEIST", WIDTH / 2, 92);
+        BufferedImage logo = getGameLogoImage();
+        if (logo != null) {
+            int maxW = 360;
+            int maxH = 110;
+            double scale = Math.min((double) maxW / logo.getWidth(), (double) maxH / logo.getHeight());
+            int lw = Math.max(1, (int) Math.round(logo.getWidth() * scale));
+            int lh = Math.max(1, (int) Math.round(logo.getHeight() * scale));
+            g.drawImage(logo, (WIDTH - lw) / 2, 18 + (maxH - lh) / 2, lw, lh, null);
+        } else {
+            g.setFont(new Font("Monospaced", Font.BOLD, 44));
+            g.setColor(new Color(12, 10, 16, 190));
+            drawCentered(g, "PAINTHEIST", WIDTH / 2 + 2, 95);
+            g.setColor(new Color(255, 219, 142));
+            drawCentered(g, "PAINTHEIST", WIDTH / 2, 92);
+        }
 
         g.setFont(new Font("Monospaced", Font.BOLD, 13));
         g.setColor(new Color(12, 10, 16, 190));
@@ -3042,7 +3281,40 @@ public class GamePanel extends JPanel {
         repaint();
     }
 
+    private final Map<Integer, BufferedImage> shopGadgetIconCache = new HashMap<>();
+
     private void drawGadgetIcon(Graphics2D g, int id, int cx, int cy, int size) {
+        String[] iconFiles = {
+            "smoke_bomb.png",
+            "distraction_coin.png",
+            "lockpick_kit.png",
+            "silent_shoes.png",
+            "quick_draw_brush.png",
+            "arsenal_chest.png"
+        };
+        if (id >= 0 && id < iconFiles.length) {
+            BufferedImage icon = shopGadgetIconCache.computeIfAbsent(id, k -> {
+                String[] candidates = {"assets/shop/" + iconFiles[k], "../assets/shop/" + iconFiles[k]};
+                for (String path : candidates) {
+                    File f = new File(path);
+                    if (f.exists()) {
+                        try {
+                            BufferedImage img = ImageIO.read(f);
+                            if (img != null) return img;
+                        } catch (IOException ignored) {}
+                    }
+                }
+                return null;
+            });
+            if (icon != null) {
+                int drawSize = Math.max(36, size);
+                Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                g.drawImage(icon, cx - drawSize / 2, cy - drawSize / 2, drawSize, drawSize, null);
+                if (oldHint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
+                return;
+            }
+        }
         if (id == 0) {
             // Smoke Bomb: Tactical canister with grenade pin & smoke wisps
             g.setColor(new Color(55, 65, 52));
@@ -3624,7 +3896,7 @@ public class GamePanel extends JPanel {
         if (playerSpriteFrames != null && playerSpriteFrames.length > 0 && playerSpriteFrames[0].length > 0) {
             int frame = (int) (animationFrame / 7 % SPRITE_STRIP_FRAME_COUNT);
             int previewDirRow = PREVIEW_DIR_TO_SPRITE_ROW[customizePreviewDirection];
-            int actionRow = ACTION_ROW_START[WALK_ACTION] + previewDirRow;
+            int actionRow = ACTION_ROW_START[IDLE_ACTION] + previewDirRow;
             BufferedImage frameImg = getTintedPlayerFrame(playerSpriteFrames[actionRow][frame], selectedOutfit);
             Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -3685,7 +3957,7 @@ public class GamePanel extends JPanel {
         drawCentered(g, "ROTATE [D] ►", rotR.x + rotR.width / 2, rotR.y + 18);
 
         // 2. Atelier Category Tabs (Right)
-        String[] tabLabels = {"✦ HEIST DISGUISES (5)", "★ HEADWEAR & GEAR (6)"};
+        String[] tabLabels = {"✦ CHARACTER VARIANTS (5)", "★ ACCESSORIES (6)"};
         for (int t = 0; t < 2; t++) {
             Rectangle tb = customizeTabBounds(t);
             boolean tabHover = hoverX >= 0 && hoverY >= 0 && tb.contains(hoverX, hoverY);
@@ -4709,6 +4981,42 @@ public class GamePanel extends JPanel {
         drawButton(g, "READ CHRONICLE ➔", 390, 508, false);
     }
 
+    private void drawTutorialOverlay(Graphics2D g) {
+        g.setColor(new Color(8, 10, 18, 225));
+        g.fillRect(0, 0, WIDTH, HEIGHT);
+
+        int pw = 560, ph = 340;
+        int px = (WIDTH - pw) / 2, py = (HEIGHT - ph) / 2;
+        g.setColor(new Color(22, 26, 38));
+        g.fillRoundRect(px, py, pw, ph, 14, 14);
+        g.setColor(new Color(235, 198, 108));
+        g.setStroke(new BasicStroke(2f));
+        g.drawRoundRect(px, py, pw, ph, 14, 14);
+
+        g.setFont(new Font("Serif", Font.BOLD, 24));
+        drawCentered(g, "HOW TO PLAY: PAINT HEIST", WIDTH / 2, py + 42);
+
+        g.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        g.setColor(new Color(235, 230, 215));
+        String[] lines = {
+            "WASD / Arrows  : Move",
+            "SHIFT          : Sprint (creates noise)",
+            "E              : Copy painting / Hide / Secret Passage",
+            "F              : Swap painting with your forgery",
+            "Q              : Throw distraction",
+            "ESC            : Pause / Resume"
+        };
+        int ly = py + 95;
+        for (String line : lines) {
+            g.drawString(line, px + 44, ly);
+            ly += 30;
+        }
+
+        g.setFont(new Font("Monospaced", Font.BOLD, 13));
+        g.setColor(new Color(235, 198, 108));
+        drawCentered(g, "Click anywhere to start!", WIDTH / 2, py + ph - 28);
+    }
+
     private void drawVictory(Graphics2D g) {
         // Darkened museum backdrop
         g.setColor(new Color(6, 8, 12, 230));
@@ -4791,7 +5099,7 @@ public class GamePanel extends JPanel {
         int dosX = nx + 245;
         int dosY = ny + 115;
         int dosW = 295;
-        int dosH = 205;
+        int dosH = 235;
 
         g.setColor(new Color(236, 230, 216));
         g.fillRoundRect(dosX, dosY, dosW, dosH, 6, 6);
@@ -5182,8 +5490,43 @@ public class GamePanel extends JPanel {
     }
 
     private BufferedImage getTintedPlayerFrame(BufferedImage src, int outfitIndex) {
-        if (src == null || outfitIndex <= 0 || outfitIndex >= LevelManager.OUTFIT_NAMES.length) {
+        if (src == null) return null;
+        int accIndex = levelManager.getSelectedAccessory();
+        if (accIndex > 0 && accIndex < ACCESSORY_FOLDERS.length && ACCESSORY_FOLDERS[accIndex] != null) {
+            if (accessoryVariantFrames == null) {
+                accessoryVariantFrames = new BufferedImage[ACCESSORY_FOLDERS.length][VARIANT_FOLDERS.length][][];
+            }
+            int vIdx = Math.max(0, Math.min(VARIANT_FOLDERS.length - 1, outfitIndex));
+            if (accessoryVariantFrames[accIndex][vIdx] == null) {
+                accessoryVariantFrames[accIndex][vIdx] = loadPlayerVariantFrames(ACCESSORY_FOLDERS[accIndex][vIdx]);
+            }
+            if (accessoryVariantFrames[accIndex][vIdx] != null && playerSpriteFrames != null) {
+                for (int r = 0; r < playerSpriteFrames.length; r++) {
+                    for (int c = 0; c < playerSpriteFrames[r].length; c++) {
+                        if (playerSpriteFrames[r][c] == src) {
+                            return accessoryVariantFrames[accIndex][vIdx][r][c];
+                        }
+                    }
+                }
+            }
+        }
+        if (outfitIndex <= 0 || outfitIndex >= LevelManager.OUTFIT_NAMES.length) {
             return src;
+        }
+        if (playerVariantFrames == null) {
+            playerVariantFrames = new BufferedImage[VARIANT_FOLDERS.length][][];
+            for (int v = 1; v < VARIANT_FOLDERS.length; v++) {
+                playerVariantFrames[v] = loadPlayerVariantFrames(VARIANT_FOLDERS[v]);
+            }
+        }
+        if (outfitIndex < playerVariantFrames.length && playerVariantFrames[outfitIndex] != null && playerSpriteFrames != null) {
+            for (int r = 0; r < playerSpriteFrames.length; r++) {
+                for (int c = 0; c < playerSpriteFrames[r].length; c++) {
+                    if (playerSpriteFrames[r][c] == src) {
+                        return playerVariantFrames[outfitIndex][r][c];
+                    }
+                }
+            }
         }
         BufferedImage[] variants = tintedPlayerCache.computeIfAbsent(
             src, k -> new BufferedImage[LevelManager.OUTFIT_NAMES.length]);
@@ -5227,6 +5570,9 @@ public class GamePanel extends JPanel {
 
     private void drawPlayerAccessory(Graphics2D g, int x, int y, int width, int height, int accessoryIndex, int dirRow) {
         if (accessoryIndex <= 0) return;
+        if (accessoryIndex < ACCESSORY_FOLDERS.length && ACCESSORY_FOLDERS[accessoryIndex] != null) {
+            return;
+        }
 
         double sx = (double) width;
         double sy = (double) height;
@@ -5263,10 +5609,11 @@ public class GamePanel extends JPanel {
                     g.fillRoundRect(leftEyeX, eyeCutY, eyeW, eyeH, 3, 3);
                     g.fillRoundRect(rightEyeX, eyeCutY, eyeW, eyeH, 3, 3);
 
-                    // Inner pupil
+                    // Inner pupil (consistent centered circle)
                     g.setColor(new Color(25, 25, 35));
-                    g.fillOval(leftEyeX + eyeW / 2 - 1, eyeCutY + 1, (int) Math.max(2, sx * 0.025), eyeH - 2);
-                    g.fillOval(rightEyeX + eyeW / 2 - 1, eyeCutY + 1, (int) Math.max(2, sx * 0.025), eyeH - 2);
+                    int pSize = Math.max(2, Math.min(eyeW - 2, eyeH - 2));
+                    g.fillOval(leftEyeX + (eyeW - pSize) / 2, eyeCutY + (eyeH - pSize) / 2, pSize, pSize);
+                    g.fillOval(rightEyeX + (eyeW - pSize) / 2, eyeCutY + (eyeH - pSize) / 2, pSize, pSize);
                 } else if (dirRow == 2) { // Left Profile (eye at 0.220)
                     int mw = (int) Math.round(sx * 0.25);
                     int mh = (int) Math.round(sy * 0.11);
@@ -5829,11 +6176,9 @@ public class GamePanel extends JPanel {
     }
 
     private void undoForgeryStroke() {
-        if (forgeryUndoList.size() > 1) {
-            BufferedImage current = forgeryUndoList.remove(forgeryUndoList.size() - 1);
-            forgeryRedoList.add(current);
-            BufferedImage prev = forgeryUndoList.get(forgeryUndoList.size() - 1);
-            forgeryCanvas = cloneCanvas(prev);
+        if (!forgeryUndoList.isEmpty()) {
+            forgeryRedoList.add(cloneCanvas(forgeryCanvas));
+            forgeryCanvas = forgeryUndoList.remove(forgeryUndoList.size() - 1);
             updateForgeryEvaluation();
             SoundEffects.play(SoundEffects.Cue.CLICK);
             repaint();
@@ -5930,20 +6275,50 @@ public class GamePanel extends JPanel {
             return;
         }
         if (getForgeryZoomButtonBounds().contains(x, y)) {
-            forgeryZoomed = !forgeryZoomed;
+            Rectangle zb = getForgeryZoomButtonBounds();
+            forgeryZoomed = x >= zb.x + zb.width / 2;
             SoundEffects.play(SoundEffects.Cue.CLICK);
             repaint();
             return;
         }
         if (getForgeryBrushButtonBounds().contains(x, y)) {
             forgeryFillMode = false;
+            forgeryBlurMode = false;
             SoundEffects.play(SoundEffects.Cue.CLICK);
             repaint();
             return;
         }
         if (getForgeryFillButtonBounds().contains(x, y)) {
             forgeryFillMode = true;
+            forgeryBlurMode = false;
             SoundEffects.play(SoundEffects.Cue.CLICK);
+            repaint();
+            return;
+        }
+        Rectangle blurB = getForgeryMixButtonBounds();
+        blurB.width = 96;
+        if (blurB.contains(x, y)) {
+            forgeryBlurMode = !forgeryBlurMode;
+            if (forgeryBlurMode) forgeryFillMode = false;
+            SoundEffects.play(SoundEffects.Cue.CLICK);
+            repaint();
+            return;
+        }
+        if (new Rectangle(88, 344, 68, 68).contains(x, y)) {
+            forgeryDraggingWheel = true;
+            updateColorFromWheel(x, y, 88, 344, 68);
+            repaint();
+            return;
+        }
+        if (new Rectangle(168, 348, 18, 60).contains(x, y)) {
+            forgeryDraggingBri = true;
+            updateBrightnessFromBar(y, 348, 60);
+            repaint();
+            return;
+        }
+        if (new Rectangle(636, 384, 174, 24).contains(x, y)) {
+            forgeryDraggingSize = true;
+            updateBrushSizeFromSlider(x, 636, 174);
             repaint();
             return;
         }
@@ -6059,6 +6434,21 @@ public class GamePanel extends JPanel {
     }
 
     private void handleForgeryMouseDrag(int x, int y) {
+        if (forgeryDraggingWheel) {
+            updateColorFromWheel(x, y, 88, 344, 68);
+            repaint();
+            return;
+        }
+        if (forgeryDraggingBri) {
+            updateBrightnessFromBar(y, 348, 60);
+            repaint();
+            return;
+        }
+        if (forgeryDraggingSize) {
+            updateBrushSizeFromSlider(x, 636, 174);
+            repaint();
+            return;
+        }
         if (!forgeryIsDrawing || forgeryCanvas == null || forgeryLastDrawPoint == null) return;
         int cx, cy;
         if (forgeryZoomed) {
@@ -6075,13 +6465,17 @@ public class GamePanel extends JPanel {
         cx = Math.max(0, Math.min(MasterpieceCatalog.CANVAS_WIDTH - 1, cx));
         cy = Math.max(0, Math.min(MasterpieceCatalog.CANVAS_HEIGHT - 1, cy));
 
-        Graphics2D cg = forgeryCanvas.createGraphics();
-        cg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        cg.setColor(forgerySelectedColor);
-        cg.setStroke(new BasicStroke(forgeryBrushSize, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        cg.drawLine(forgeryLastDrawPoint.x, forgeryLastDrawPoint.y, cx, cy);
-        cg.fillOval(cx - forgeryBrushSize / 2, cy - forgeryBrushSize / 2, forgeryBrushSize, forgeryBrushSize);
-        cg.dispose();
+        if (forgeryBlurMode) {
+            applyBlurBrush(forgeryCanvas, cx, cy, forgeryBrushSize);
+        } else {
+            Graphics2D cg = forgeryCanvas.createGraphics();
+            cg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            cg.setColor(forgerySelectedColor);
+            cg.setStroke(new BasicStroke(forgeryBrushSize, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            cg.drawLine(forgeryLastDrawPoint.x, forgeryLastDrawPoint.y, cx, cy);
+            cg.fillOval(cx - forgeryBrushSize / 2, cy - forgeryBrushSize / 2, forgeryBrushSize, forgeryBrushSize);
+            cg.dispose();
+        }
 
         if (brushSoundCooldown <= 0) {
             SoundEffects.play(SoundEffects.Cue.BRUSH);
@@ -6093,11 +6487,134 @@ public class GamePanel extends JPanel {
     }
 
     private void handleForgeryMouseUp(int x, int y) {
+        forgeryDraggingWheel = false;
+        forgeryDraggingBri = false;
+        forgeryDraggingSize = false;
         if (forgeryIsDrawing) {
             forgeryIsDrawing = false;
             forgeryLastDrawPoint = null;
             updateForgeryEvaluation();
             repaint();
+        }
+    }
+
+    private void drawColorWheelWidget(Graphics2D g, int wx, int wy, int size, int bx, int by, int bw, int bh) {
+        if (colorWheelImage == null || colorWheelImage.getWidth() != size) {
+            colorWheelImage = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+            double r = size / 2.0;
+            for (int py = 0; py < size; py++) {
+                for (int px = 0; px < size; px++) {
+                    double dx = px - r + 0.5;
+                    double dy = py - r + 0.5;
+                    double dist = Math.hypot(dx, dy);
+                    if (dist <= r) {
+                        float hue = (float) ((Math.atan2(dy, dx) / (2.0 * Math.PI)) + 1.0) % 1.0f;
+                        float sat = (float) Math.min(1.0, dist / r);
+                        colorWheelImage.setRGB(px, py, Color.HSBtoRGB(hue, sat, 1.0f));
+                    }
+                }
+            }
+        }
+        g.drawImage(colorWheelImage, wx, wy, null);
+        g.setColor(new Color(145, 105, 55));
+        g.drawOval(wx, wy, size, size);
+
+        double angle = forgeryHue * 2.0 * Math.PI;
+        double rad = forgerySat * (size / 2.0);
+        int selX = (int) Math.round(wx + size / 2.0 + Math.cos(angle) * rad);
+        int selY = (int) Math.round(wy + size / 2.0 + Math.sin(angle) * rad);
+        g.setColor(Color.WHITE);
+        g.drawOval(selX - 4, selY - 4, 8, 8);
+        g.setColor(Color.BLACK);
+        g.drawOval(selX - 3, selY - 3, 6, 6);
+
+        // Brightness bar
+        for (int i = 0; i < bh; i++) {
+            float bri = 1.0f - (float) i / Math.max(1, bh - 1);
+            g.setColor(Color.getHSBColor(forgeryHue, forgerySat, bri));
+            g.drawLine(bx, by + i, bx + bw, by + i);
+        }
+        g.setColor(new Color(145, 105, 55));
+        g.drawRect(bx, by, bw, bh);
+        int markerY = by + (int) Math.round((1.0f - forgeryBri) * bh);
+        g.setColor(Color.WHITE);
+        g.drawRect(bx - 2, markerY - 2, bw + 4, 4);
+
+        // Selected color preview + label
+        g.setColor(forgerySelectedColor);
+        g.fillRoundRect(202, 348, 52, 42, 6, 6);
+        g.setColor(new Color(255, 225, 90));
+        g.drawRoundRect(202, 348, 52, 42, 6, 6);
+        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+        g.setColor(new Color(220, 200, 170));
+        g.drawString(String.format("#%02X%02X%02X",
+            forgerySelectedColor.getRed(), forgerySelectedColor.getGreen(), forgerySelectedColor.getBlue()), 200, 405);
+    }
+
+    private void updateColorFromWheel(int x, int y, int wx, int wy, int size) {
+        double r = size / 2.0;
+        double dx = x - (wx + r);
+        double dy = y - (wy + r);
+        forgeryHue = (float) ((Math.atan2(dy, dx) / (2.0 * Math.PI)) + 1.0) % 1.0f;
+        forgerySat = (float) Math.min(1.0, Math.hypot(dx, dy) / r);
+        if (forgeryBri < 0.05f) forgeryBri = 1.0f;
+        forgerySelectedColor = Color.getHSBColor(forgeryHue, forgerySat, forgeryBri);
+    }
+
+    private void updateBrightnessFromBar(int y, int by, int bh) {
+        forgeryBri = 1.0f - (float) Math.max(0, Math.min(bh, y - by)) / Math.max(1, bh);
+        forgerySelectedColor = Color.getHSBColor(forgeryHue, forgerySat, forgeryBri);
+    }
+
+    private void drawBrushSizeSlider(Graphics2D g, int sx, int sy, int sw, int sh) {
+        g.setColor(new Color(35, 26, 20));
+        g.fillRoundRect(sx, sy, sw, sh, 6, 6);
+        g.setColor(new Color(145, 105, 55));
+        g.drawRoundRect(sx, sy, sw, sh, 6, 6);
+
+        int trackX = sx + 12;
+        int trackW = sw - 54;
+        int trackY = sy + sh / 2;
+        g.setColor(new Color(90, 72, 56));
+        g.fillRoundRect(trackX, trackY - 2, trackW, 4, 2, 2);
+
+        double norm = Math.max(0.0, Math.min(1.0, (forgeryBrushSize - 2) / 28.0));
+        int knobX = trackX + (int) Math.round(norm * trackW);
+        g.setColor(new Color(235, 198, 108));
+        g.fillOval(knobX - 6, trackY - 6, 12, 12);
+
+        g.setFont(new Font("Monospaced", Font.BOLD, 10));
+        g.setColor(new Color(235, 225, 205));
+        g.drawString(forgeryBrushSize + "px", sx + sw - 34, sy + 16);
+    }
+
+    private void updateBrushSizeFromSlider(int x, int sx, int sw) {
+        int trackX = sx + 12;
+        int trackW = sw - 54;
+        double norm = Math.max(0.0, Math.min(1.0, (double) (x - trackX) / Math.max(1, trackW)));
+        forgeryBrushSize = 2 + (int) Math.round(norm * 28.0);
+    }
+
+    private void applyBlurBrush(BufferedImage img, int cx, int cy, int radius) {
+        int w = img.getWidth();
+        int h = img.getHeight();
+        int r = Math.max(2, radius / 2);
+        BufferedImage src = cloneCanvas(img);
+        for (int py = Math.max(1, cy - r); py <= Math.min(h - 2, cy + r); py++) {
+            for (int px = Math.max(1, cx - r); px <= Math.min(w - 2, cx + r); px++) {
+                if ((px - cx) * (px - cx) + (py - cy) * (py - cy) > r * r) continue;
+                int sumR = 0, sumG = 0, sumB = 0;
+                for (int ky = -1; ky <= 1; ky++) {
+                    for (int kx = -1; kx <= 1; kx++) {
+                        int rgb = src.getRGB(px + kx, py + ky);
+                        sumR += (rgb >> 16) & 0xFF;
+                        sumG += (rgb >> 8) & 0xFF;
+                        sumB += rgb & 0xFF;
+                    }
+                }
+                int avg = (0xFF << 24) | ((sumR / 9) << 16) | ((sumG / 9) << 8) | (sumB / 9);
+                img.setRGB(px, py, avg);
+            }
         }
     }
 
@@ -6270,53 +6787,13 @@ public class GamePanel extends JPanel {
             g.drawOval(hoverX - r / 2 - 1, hoverY - r / 2 - 1, r + 2, r + 2);
         }
 
-        // --- PALETTE SWATCHES (Bottom Left) ---
-        // Walnut palette tray backdrop
+        // --- COLOR WHEEL (Bottom Left) ---
         g.setColor(new Color(22, 14, 10, 240));
         g.fillRoundRect(76, 340, 360, 76, 8, 8);
         g.setColor(new Color(145, 105, 55));
         g.drawRoundRect(76, 340, 360, 76, 8, 8);
 
-        Color[] availableColors = getForgeryPaletteList();
-        for (int i = 0; i < availableColors.length; i++) {
-            Rectangle sb = getPaletteSwatchBounds(i);
-            Color c = availableColors[i];
-            boolean selected = c != null && c.equals(forgerySelectedColor);
-            boolean hovered = hoverX >= 0 && hoverY >= 0 && sb.contains(hoverX, hoverY);
-
-            if (c != null) {
-                // Drop shadow
-                g.setColor(new Color(0, 0, 0, 120));
-                g.fillRoundRect(sb.x + 1, sb.y + 2, sb.width, sb.height, 6, 6);
-
-                // Base color fill
-                g.setColor(c);
-                g.fillRoundRect(sb.x, sb.y, sb.width, sb.height, 6, 6);
-
-                // Specular gloss highlight (wet oil paint effect)
-                g.setColor(new Color(255, 255, 255, 110));
-                g.fillRoundRect(sb.x + 3, sb.y + 3, sb.width - 14, sb.height / 2 - 2, 4, 4);
-                g.setColor(new Color(255, 255, 255, 180));
-                g.fillOval(sb.x + 5, sb.y + 4, 3, 3);
-
-                if (selected) {
-                    g.setColor(new Color(255, 225, 90));
-                    g.setStroke(new BasicStroke(2.5f));
-                    g.drawRoundRect(sb.x - 2, sb.y - 2, sb.width + 4, sb.height + 4, 7, 7);
-                    g.setStroke(new BasicStroke(1.0f));
-
-                    // Center contrast pip
-                    g.setColor((c.getRed() + c.getGreen() + c.getBlue()) > 380 ? Color.BLACK : Color.WHITE);
-                    g.fillOval(sb.x + sb.width / 2 - 3, sb.y + sb.height / 2 - 3, 6, 6);
-                } else if (hovered) {
-                    g.setColor(Color.WHITE);
-                    g.drawRoundRect(sb.x - 1, sb.y - 1, sb.width + 2, sb.height + 2, 6, 6);
-                } else {
-                    g.setColor(new Color(50, 40, 32));
-                    g.drawRoundRect(sb.x, sb.y, sb.width, sb.height, 6, 6);
-                }
-            }
-        }
+        drawColorWheelWidget(g, 88, 344, 68, 168, 348, 18, 60);
 
         // --- TOOLS & BRUSHWORK (Bottom Right) ---
         // Walnut tool tray backdrop (x=524, y=340, w=360, h=78)
@@ -6329,22 +6806,19 @@ public class GamePanel extends JPanel {
         drawStudioToolButton(g, getForgeryUndoButtonBounds(), "⟲ UNDO", false);
         drawStudioToolButton(g, getForgeryRedoButtonBounds(), "↷ REDO", false);
         drawStudioToolButton(g, getForgeryClearButtonBounds(), "✕ CLEAR", false);
-        drawStudioToolButton(g, getForgeryZoomButtonBounds(), forgeryZoomed ? "🔍 2X" : "🔍 1X", forgeryZoomed);
-        drawStudioToolButton(g, getForgeryBrushButtonBounds(), "✎ BRUSH", !forgeryFillMode);
+        Rectangle zb = getForgeryZoomButtonBounds();
+        Rectangle zoomOutB = new Rectangle(zb.x, zb.y, zb.width / 2 - 1, zb.height);
+        Rectangle zoomInB = new Rectangle(zb.x + zb.width / 2 + 1, zb.y, zb.width / 2 - 1, zb.height);
+        drawStudioToolButton(g, zoomOutB, "🔍 -", !forgeryZoomed);
+        drawStudioToolButton(g, zoomInB, "🔍 +", forgeryZoomed);
+        drawStudioToolButton(g, getForgeryBrushButtonBounds(), "✎ BRUSH", !forgeryFillMode && !forgeryBlurMode);
         drawStudioToolButton(g, getForgeryFillButtonBounds(), "⯭ FILL", forgeryFillMode);
 
-        // Row 2: Color Mixing & Brush Sizes
-        drawStudioToolButton(g, getForgeryMixButtonBounds(), "🎨 MIX", false);
-        drawStudioToolButton(g, getForgeryTintButtonBounds(), "▲ TINT", false);
-        drawStudioToolButton(g, getForgeryShadeButtonBounds(), "▼ SHADE", false);
-
-        int[] sizes = {3, 7, 14, 24};
-        String[] sizeLabels = {"S", "M", "L", "XL"};
-        for (int i = 0; i < sizes.length; i++) {
-            Rectangle bsb = getBrushSizeBounds(i);
-            boolean activeSize = (forgeryBrushSize == sizes[i]);
-            drawStudioBrushSizeButton(g, bsb, sizes[i], sizeLabels[i], activeSize);
-        }
+        // Row 2: Blur tool + Brush Size Scroll Bar + Grid
+        Rectangle blurB = getForgeryMixButtonBounds();
+        blurB.width = 96;
+        drawStudioToolButton(g, blurB, "💧 BLUR", forgeryBlurMode);
+        drawBrushSizeSlider(g, 636, 384, 174, 24);
         drawStudioToolButton(g, getForgeryGridButtonBounds(), "# GRID", forgeryGridEnabled);
 
         // --- FORENSIC APPRAISAL STATION (Bottom Left: y = 428 to 566) ---

@@ -33,6 +33,7 @@ public final class SoundEffects {
     private static final float SAMPLE_RATE = 22050f;
     private static final AudioFormat FORMAT = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
     private static final Map<Cue, byte[]> BUFFERS = buildBuffers();
+    private static final Map<Cue, String> VFX_FILES = buildVfxFiles();
     private static final ExecutorService AUDIO_THREAD = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "paintheist-audio");
         thread.setDaemon(true);
@@ -52,11 +53,46 @@ public final class SoundEffects {
         return muted;
     }
 
+    public static void playWav(String fileName) {
+        if (muted || audioUnavailable || fileName == null) return;
+        AUDIO_THREAD.submit(() -> playFile(fileName));
+    }
+
     public static void play(Cue cue) {
         if (muted || audioUnavailable || cue == null) return;
         byte[] data = BUFFERS.get(cue);
         if (data == null || data.length == 0) return;
-        AUDIO_THREAD.submit(() -> playBuffer(data));
+        String fileName = VFX_FILES.get(cue);
+        if (fileName == null) {
+            AUDIO_THREAD.submit(() -> playBuffer(data));
+            return;
+        }
+        AUDIO_THREAD.submit(() -> {
+            if (!playFile(fileName)) playBuffer(data);
+        });
+    }
+
+    private static boolean playFile(String fileName) {
+        String[] candidates = {"assets/audio/" + fileName, "../assets/audio/" + fileName};
+        for (String path : candidates) {
+            java.io.File file = new java.io.File(path);
+            if (!file.exists()) continue;
+            try (javax.sound.sampled.AudioInputStream ais = AudioSystem.getAudioInputStream(file)) {
+                javax.sound.sampled.Clip clip = AudioSystem.getClip();
+                clip.open(ais);
+                clip.addLineListener(event -> {
+                    if (event.getType() == javax.sound.sampled.LineEvent.Type.STOP) {
+                        clip.close();
+                    }
+                });
+                clip.start();
+                return true;
+            } catch (Exception exception) {
+                System.err.println("Unable to play audio file: " + file);
+                exception.printStackTrace();
+            }
+        }
+        return false;
     }
 
     private static void playBuffer(byte[] data) {
@@ -91,6 +127,18 @@ public final class SoundEffects {
         map.put(Cue.DOOR_SLAM, sequence(new double[][] {{110, 45, 0.28}, {75, 120, 0.26}}));
         map.put(Cue.HEARTBEAT, sequence(new double[][] {{60, 40, 0.24}, {50, 50, 0.20}}));
         map.put(Cue.WHISTLE, sequence(new double[][] {{1050, 80, 0.26}, {1320, 110, 0.28}}));
+        return map;
+    }
+
+    private static Map<Cue, String> buildVfxFiles() {
+        Map<Cue, String> map = new EnumMap<>(Cue.class);
+        map.put(Cue.DISTRACT, "coin_distraction.wav");
+        map.put(Cue.HIDE, "hatch_close.wav");
+        map.put(Cue.PASSAGE, "hatch_open.wav");
+        map.put(Cue.ALERT, "guard_alert.wav");
+        map.put(Cue.VICTORY, "paint_finish.wav");
+        map.put(Cue.BUSTED, "game_over.wav");
+        map.put(Cue.DOOR_OPEN, "door_open_vfx.wav");
         return map;
     }
 

@@ -10,14 +10,14 @@ import java.util.Set;
 
 public final class LevelManager {
     public static final String[] OUTFIT_NAMES = {
-        "Classic Thief", "Museum Staff Disguise", "Formal Suit", "Dark Stealth Outfit", "Casual Outfit"
+        "Classic Red", "Yellow Variant", "Orange Variant", "Green Variant", "Blue Variant"
     };
     public static final int[] OUTFIT_COSTS = {0, 20, 30, 45, 60};
 
     public static final String[] ACCESSORY_NAMES = {
-        "None", "Burglar Mask", "Gold Monocle", "Velvet Beret", "Tactical Visor", "Canvas Satchel"
+        "None", "Burglar Mask", "Gold Monocle", "Tactical Visor", "Cat Ears"
     };
-    public static final int[] ACCESSORY_COSTS = {0, 15, 25, 30, 40, 50};
+    public static final int[] ACCESSORY_COSTS = {0, 15, 25, 40, 30};
     public static final String UPGRADE_FAST_COPY = "fastCopy";
     public static final String UPGRADE_LONG_THROW = "longThrow";
     public static final String UPGRADE_LONG_SWITCH = "longSwitch";
@@ -60,6 +60,7 @@ public final class LevelManager {
     private final Set<String> ownedUpgrades = new HashSet<>();
     private final Set<String> equippedItems = new HashSet<>();
     private int unlockedLevels = 1;
+    private boolean tutorialSeen = false;
     private int totalRewards;
     private int unlockedOutfitsMask = 1;
     private int selectedOutfit;
@@ -80,6 +81,15 @@ public final class LevelManager {
 
     public int getUnlockedLevels() {
         return unlockedLevels;
+    }
+
+    public boolean shouldShowTutorial() {
+        return !tutorialSeen && unlockedLevels <= 1 && !java.nio.file.Files.exists(SAVE_FILE);
+    }
+
+    public void markTutorialSeen() {
+        tutorialSeen = true;
+        save();
     }
 
     public int getBestScore(int levelIndex) {

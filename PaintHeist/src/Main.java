@@ -1,6 +1,18 @@
 
+import java.awt.AWTEvent;
+import java.awt.Cursor;
 import java.awt.GraphicsEnvironment;
+import java.awt.HeadlessException;
+import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.Toolkit;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.Clip;
+import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -11,21 +23,35 @@ public class Main {
     private static JFrame window;
     private static Rectangle windowedBounds;
     private static boolean fullScreen;
+    private static Clip backgroundMusicClip;
+    private static long backgroundMusicGeneration;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             window = new JFrame("PaintHeist");
+            startBackgroundMusic("menu.wav");
 
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             window.setResizable(true);
+            applyCustomCursor(window);
 
             StudioSplashPanel splashScreen = new StudioSplashPanel(() -> {
                 LoadingPanel loadingScreen = new LoadingPanel(assets -> {
                     try {
-                        window.setContentPane(new GamePanel(assets));
+                        StoryboardPanel storyboard = new StoryboardPanel(() -> {
+                            startBackgroundMusic("bgm.wav");
+                            GamePanel gamePanel = new GamePanel(assets);
+                            gamePanel.setCursor(window.getCursor());
+                            window.setContentPane(gamePanel);
+                            window.revalidate();
+                            window.repaint();
+                            window.requestFocus();
+                        });
+                        storyboard.setCursor(window.getCursor());
+                        window.setContentPane(storyboard);
                         window.revalidate();
                         window.repaint();
-                        window.requestFocus();
+                        storyboard.requestFocusInWindow();
                     } catch (RuntimeException exception) {
                         showStartupError(exception);
                     }
@@ -108,5 +134,101 @@ public class Main {
         window.revalidate();
         window.repaint();
         window.requestFocus();
+    }
+
+    private static void startBackgroundMusic(String fileName) {
+        stopBackgroundMusic();
+        final long generation;
+        synchronized (Main.class) {
+            generation = backgroundMusicGeneration;
+        }
+        new Thread(() -> {
+            String[] candidates = {
+                "assets/audio/" + fileName,
+                "../assets/audio/" + fileName
+            };
+            File bgmFile = null;
+            for (String path : candidates) {
+                File f = new File(path);
+                if (f.exists()) {
+                    bgmFile = f;
+                    break;
+                }
+            }
+            if (bgmFile == null) return;
+            try (AudioInputStream stream = javax.sound.sampled.AudioSystem.getAudioInputStream(bgmFile)) {
+                Clip clip = javax.sound.sampled.AudioSystem.getClip();
+                clip.open(stream);
+                synchronized (Main.class) {
+                    if (generation != backgroundMusicGeneration) {
+                        clip.close();
+                        return;
+                    }
+                    backgroundMusicClip = clip;
+                    clip.loop(Clip.LOOP_CONTINUOUSLY);
+                }
+            } catch (Exception exception) {
+                System.err.println("Unable to play background music: " + fileName);
+                exception.printStackTrace();
+            }
+        }, "BGM-Thread").start();
+    }
+
+    private static void stopBackgroundMusic() {
+        synchronized (Main.class) {
+            backgroundMusicGeneration++;
+            if (backgroundMusicClip != null) {
+                backgroundMusicClip.stop();
+                backgroundMusicClip.close();
+                backgroundMusicClip = null;
+            }
+        }
+    }
+
+    private static void applyCustomCursor(JFrame frame) {
+        Cursor brushCursor = loadCursor("brush_painted.png", new Point(6, 6), "PaintBrushCursor");
+        if (brushCursor == null) {
+            brushCursor = loadCursor("brush.png", new Point(6, 6), "PaintBrushCursor");
+        }
+        if (brushCursor == null) return;
+
+        frame.setCursor(brushCursor);
+        frame.getContentPane().setCursor(brushCursor);
+        Cursor splatterCursor = loadCursor("splatter.png", new Point(16, 16), "PaintSplatterCursor");
+        if (splatterCursor == null) return;
+
+        Cursor defaultCursor = brushCursor;
+        Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
+            if (!(event instanceof MouseEvent mouseEvent)) return;
+            if (mouseEvent.getID() == MouseEvent.MOUSE_PRESSED) {
+                frame.setCursor(splatterCursor);
+                frame.getContentPane().setCursor(splatterCursor);
+            } else if (mouseEvent.getID() == MouseEvent.MOUSE_RELEASED
+                || mouseEvent.getID() == MouseEvent.MOUSE_MOVED
+                || mouseEvent.getID() == MouseEvent.MOUSE_ENTERED) {
+                if (frame.getCursor() != defaultCursor) frame.setCursor(defaultCursor);
+                if (frame.getContentPane().getCursor() != defaultCursor) frame.getContentPane().setCursor(defaultCursor);
+            }
+        }, AWTEvent.MOUSE_EVENT_MASK | AWTEvent.MOUSE_MOTION_EVENT_MASK);
+    }
+
+    private static Cursor loadCursor(String fileName, Point hotSpot, String name) {
+        String[] candidates = {
+            "assets/cursor/" + fileName,
+            "../assets/cursor/" + fileName
+        };
+        for (String path : candidates) {
+            File file = new File(path);
+            if (!file.exists()) continue;
+            try {
+                BufferedImage image = ImageIO.read(file);
+                if (image == null) continue;
+                int hx = Math.min(hotSpot.x, Math.max(0, image.getWidth() - 1));
+                int hy = Math.min(hotSpot.y, Math.max(0, image.getHeight() - 1));
+                return Toolkit.getDefaultToolkit().createCustomCursor(image, new Point(hx, hy), name);
+            } catch (IOException | IndexOutOfBoundsException | HeadlessException ignored) {
+            }
+        }
+        return null;
     }
 }
