@@ -61,6 +61,8 @@ public class LoadingPanel extends JPanel {
     private GamePanel.Assets assets;
     private boolean finished;
     private boolean draggingVolume;
+    private boolean hoverVolumeSpeaker;
+    private boolean hoverVolumeTrack;
 
     private static final Color GOLD = new Color(225, 181, 100);
     private static final Color GOLD_BRIGHT = new Color(255, 219, 142);
@@ -83,7 +85,10 @@ public class LoadingPanel extends JPanel {
                 if (speakerBounds().contains(virtual.x, virtual.y)) {
                     SoundEffects.toggleMute();
                     repaint();
-                } else if (volumeTrackBounds().contains(virtual.x, virtual.y)) {
+                } else if (new Rectangle(volumeTrackBounds().x - 7,
+                    volumeTrackBounds().y - 7,
+                    volumeTrackBounds().width + 14,
+                    volumeTrackBounds().height + 14).contains(virtual.x, virtual.y)) {
                     draggingVolume = true;
                     updateVolume(virtual.y);
                     repaint();
@@ -106,6 +111,8 @@ public class LoadingPanel extends JPanel {
             @Override
             public void mouseMoved(MouseEvent event) {
                 Point2D.Double virtual = toVirtual(event.getX(), event.getY());
+                hoverVolumeSpeaker = speakerBounds().contains(virtual.x, virtual.y);
+                hoverVolumeTrack = volumeTrackBounds().contains(virtual.x, virtual.y);
                 setCursor(speakerBounds().contains(virtual.x, virtual.y)
                     || volumeTrackBounds().contains(virtual.x, virtual.y)
                     ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
@@ -227,11 +234,13 @@ public class LoadingPanel extends JPanel {
         boolean muted = SoundEffects.isMuted();
         g.setColor(new Color(28, 25, 34, 230));
         g.fillRoundRect(speaker.x, speaker.y, speaker.width, speaker.height, 8, 8);
-        g.setColor(muted ? new Color(150, 140, 150) : GOLD_BRIGHT);
+        g.setColor(hoverVolumeSpeaker || draggingVolume
+            ? GOLD_BRIGHT : (muted ? new Color(150, 140, 150) : GOLD));
         g.drawRoundRect(speaker.x, speaker.y, speaker.width, speaker.height, 8, 8);
 
         int cx = speaker.x + speaker.width / 2;
         int cy = speaker.y + speaker.height / 2;
+        g.setColor(muted ? new Color(150, 140, 150) : GOLD);
         g.fillRect(cx - 8, cy - 5, 6, 10);
         int[] coneX = {cx - 3, cx + 5, cx + 5, cx - 3};
         int[] coneY = {cy - 5, cy - 10, cy + 10, cy + 5};
@@ -240,19 +249,24 @@ public class LoadingPanel extends JPanel {
             g.drawArc(cx + 2, cy - 8, 13, 16, -55, 110);
             g.drawArc(cx + 4, cy - 12, 18, 24, -55, 110);
         } else {
-            g.drawLine(cx + 3, cy - 8, cx + 13, cy + 8);
-            g.drawLine(cx + 13, cy - 8, cx + 3, cy + 8);
+            g.setStroke(new java.awt.BasicStroke(2.5f));
+            g.drawLine(cx + 1, cy - 9, cx + 14, cy + 9);
+            g.drawLine(cx + 14, cy - 9, cx + 1, cy + 9);
         }
 
         Rectangle track = volumeTrackBounds();
         g.setColor(new Color(75, 68, 80));
         g.fillRoundRect(track.x, track.y, track.width, track.height, 6, 6);
-        int fillHeight = (int) Math.round(track.height * SoundEffects.getVolume());
+        int fillHeight = (int) Math.round(track.height * Math.max(0.0f, Math.min(1.0f, SoundEffects.getVolume())));
         g.setColor(muted ? new Color(120, 112, 120) : GOLD);
         int fillY = track.y + track.height - fillHeight;
         g.fillRoundRect(track.x, fillY, track.width, fillHeight, 6, 6);
         g.setColor(GOLD_BRIGHT);
         g.fillOval(track.x - 6, fillY - 6, track.width + 12, 12);
+        g.setFont(new Font("Monospaced", Font.BOLD, 11));
+        g.setColor(muted ? new Color(150, 140, 150) : GOLD_BRIGHT);
+        drawCentered(g, (muted ? "MUTE" : (int) Math.round(SoundEffects.getVolume() * 100) + "%"),
+            track.x + track.width / 2, track.y - 10);
     }
 
     private Rectangle speakerBounds() {
@@ -274,7 +288,7 @@ public class LoadingPanel extends JPanel {
     private void updateVolume(double virtualY) {
         Rectangle track = volumeTrackBounds();
         float value = (float) ((track.y + track.height - virtualY) / track.height);
-        SoundEffects.setVolume(value);
+        SoundEffects.setVolume(Math.max(0.0f, Math.min(1.0f, value)));
     }
 
     private void drawFramedExhibit(Graphics2D g, int centerX, int topY) {

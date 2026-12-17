@@ -67,7 +67,12 @@ public final class SoundEffects {
     }
 
     public static boolean toggleMute() {
-        muted = !muted;
+        if (muted) {
+            if (volume <= 0.0f) volume = 0.5f;
+            muted = false;
+        } else {
+            muted = true;
+        }
         muteCustomized = true;
         notifyStateListeners();
         return muted;
@@ -76,6 +81,11 @@ public final class SoundEffects {
     public static void setVolume(float value) {
         volume = Math.max(0.0f, Math.min(1.0f, value));
         volumeCustomized = true;
+        if (volume <= 0.0f) {
+            muted = true;
+        } else {
+            muted = false;
+        }
         notifyStateListeners();
     }
 

@@ -26,35 +26,44 @@ public class Main {
     private static boolean fullScreen;
     private static volatile Clip backgroundMusicClip;
     private static long backgroundMusicGeneration;
+    private static final LevelManager startupProgress = new LevelManager();
 
     // === Application Startup ===
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             window = new JFrame("PaintHeist");
             SoundEffects.addStateListener(Main::applyBackgroundMusicVolume);
+            SoundEffects.addStateListener(startupProgress::saveSettings);
             startBackgroundMusic("menu.wav");
 
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             window.setResizable(true);
             applyCustomCursor(window);
+            boolean firstTime = startupProgress.shouldShowTutorial();
 
             StudioSplashPanel splashScreen = new StudioSplashPanel(() -> {
                 LoadingPanel loadingScreen = new LoadingPanel(assets -> {
                     try {
-                        StoryboardPanel storyboard = new StoryboardPanel(() -> {
+                        Runnable openGamePanel = () -> {
                             startBackgroundMusic("bgm.wav");
                             GamePanel gamePanel = new GamePanel(assets);
                             gamePanel.setCursor(window.getCursor());
+                            if (firstTime) gamePanel.startTutorialReplay();
                             window.setContentPane(gamePanel);
                             window.revalidate();
                             window.repaint();
                             window.requestFocus();
-                        });
-                        storyboard.setCursor(window.getCursor());
-                        window.setContentPane(storyboard);
-                        window.revalidate();
-                        window.repaint();
-                        storyboard.requestFocusInWindow();
+                        };
+                        if (firstTime) {
+                            StoryboardPanel storyboard = new StoryboardPanel(openGamePanel);
+                            storyboard.setCursor(window.getCursor());
+                            window.setContentPane(storyboard);
+                            window.revalidate();
+                            window.repaint();
+                            storyboard.requestFocusInWindow();
+                        } else {
+                            openGamePanel.run();
+                        }
                     } catch (RuntimeException exception) {
                         showStartupError(exception);
                     }

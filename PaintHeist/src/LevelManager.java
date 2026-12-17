@@ -93,7 +93,7 @@ public final class LevelManager {
     }
 
     public boolean shouldShowTutorial() {
-        return !tutorialSeen && unlockedLevels <= 1 && !java.nio.file.Files.exists(SAVE_FILE);
+        return !tutorialSeen;
     }
 
     public void markTutorialSeen() {
@@ -312,10 +312,19 @@ public final class LevelManager {
 
     // === Save Data Loading ===
     private void load() {
-        if (!Files.isRegularFile(SAVE_FILE)) return;
+        if (!Files.isRegularFile(SAVE_FILE)) {
+            tutorialSeen = false;
+            return;
+        }
         Properties props = new Properties();
         try (InputStream in = Files.newInputStream(SAVE_FILE)) {
             props.load(in);
+            if (props.containsKey("tutorialSeen")) {
+                tutorialSeen = "true".equalsIgnoreCase(props.getProperty("tutorialSeen", "false"));
+            } else {
+                // Existing save files predate tutorial tracking and belong to returning players.
+                tutorialSeen = true;
+            }
             unlockedLevels = Math.max(1, Math.min(bestScores.length,
                 parseInt(props.getProperty("unlockedLevels"), 1)));
             totalRewards = Math.max(0, parseInt(props.getProperty("totalRewards"), 0));
@@ -377,6 +386,7 @@ public final class LevelManager {
         props.setProperty("lightingEnabled", Boolean.toString(lightingEnabled));
         props.setProperty("visionConesEnabled", Boolean.toString(visionConesEnabled));
         props.setProperty("promptsEnabled", Boolean.toString(promptsEnabled));
+        props.setProperty("tutorialSeen", Boolean.toString(tutorialSeen));
         props.setProperty("muted", Boolean.toString(SoundEffects.isMuted()));
         props.setProperty("volume", Float.toString(SoundEffects.getVolume()));
         for (String key : ALL_EQUIPMENT) {

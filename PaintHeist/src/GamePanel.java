@@ -129,10 +129,14 @@ public class GamePanel extends JPanel {
     private static final Rectangle MENU_CUSTOMIZE_BOUNDS = new Rectangle(401, 340, 158, 57);
     private static final Rectangle MENU_SETTINGS_BOUNDS = new Rectangle(401, 403, 158, 57);
     private static final Rectangle MENU_QUIT_BOUNDS = new Rectangle(401, 466, 158, 57);
+    private static final Rectangle MENU_TUTORIAL_BOUNDS = new Rectangle(390, 529, 180, 46);
     private static final Rectangle MENU_SHOP_BOUNDS = new Rectangle(56, 52, 126, 59);
     private static final Rectangle MENU_GALLERY_BOUNDS = new Rectangle(768, 56, 136, 48);
     private static final Rectangle MENU_SPEAKER_BOUNDS = new Rectangle(858, 496, 34, 34);
     private static final Rectangle MENU_VOLUME_TRACK_BOUNDS = new Rectangle(870, 378, 10, 100);
+    private static final Rectangle TUTORIAL_BACK_BOUNDS = new Rectangle(210, 440, 180, 46);
+    private static final Rectangle TUTORIAL_SKIP_BOUNDS = new Rectangle(390, 440, 180, 46);
+    private static final Rectangle TUTORIAL_NEXT_BOUNDS = new Rectangle(570, 440, 180, 46);
 
     // === Instance Variables ===
     // These fields hold pressed keys, the current world, menu state, and forgery-studio state.
@@ -203,17 +207,22 @@ public class GamePanel extends JPanel {
     private ForgeryEvaluator.EvaluationBreakdown forgeryBreakdownPreview;
     private boolean forgeryIsDrawing;
     private boolean showTutorialOverlay;
+    private int tutorialIndex;
+    private boolean objectiveWindowOpen;
+    private boolean tutorialPractice;
+    private static final Rectangle OBJECTIVE_CLOSE_BOUNDS = new Rectangle(700, 162, 30, 30);
+    private static final Rectangle OBJECTIVE_WINDOW_BOUNDS = new Rectangle(210, 145, 540, 330);
     private double brushSoundCooldown;
     private boolean draggingVolume;
 
     // === Constructors and Input Setup ===
     public GamePanel() {
         this(loadAssets());
-        showTutorialOverlay = levelManager.shouldShowTutorial();
     }
 
     GamePanel(Assets assets) {
         uiAssets = assets;
+        showTutorialOverlay = levelManager.shouldShowTutorial();
         playerSpriteFrames = assets.playerSprites;
         guardSprites = assets.guardSprites;
         setPreferredSize(new java.awt.Dimension(WIDTH, HEIGHT));
@@ -237,7 +246,11 @@ public class GamePanel extends JPanel {
                         repaint();
                         return;
                     }
-                    if (screen == Screen.MENU && MENU_VOLUME_TRACK_BOUNDS.contains(p)) {
+                    if (screen == Screen.MENU
+                        && new Rectangle(MENU_VOLUME_TRACK_BOUNDS.x - 7,
+                            MENU_VOLUME_TRACK_BOUNDS.y - 7,
+                            MENU_VOLUME_TRACK_BOUNDS.width + 14,
+                            MENU_VOLUME_TRACK_BOUNDS.height + 14).contains(p)) {
                         draggingVolume = true;
                         updateMenuVolume(p.y);
                         levelManager.saveSettings();
@@ -252,11 +265,9 @@ public class GamePanel extends JPanel {
                         return;
                     }
                     if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
-            repaint();
-            return;
-        }
+                        handleTutorialClick(p.x, p.y);
+                        return;
+                    }
         if (screen == Screen.FORGERY) {
                         handleForgeryMouseDown(p.x, p.y);
                     } else {
@@ -284,11 +295,9 @@ public class GamePanel extends JPanel {
                         return;
                     }
                     if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
-            repaint();
-            return;
-        }
+                        repaint();
+                        return;
+                    }
         if (screen == Screen.FORGERY) {
                         handleForgeryMouseDrag(p.x, p.y);
                     }
@@ -300,11 +309,9 @@ public class GamePanel extends JPanel {
                 draggingVolume = false;
                 Point p = toCanvasPoint(event.getX(), event.getY());
                 if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
-            repaint();
-            return;
-        }
+                    repaint();
+                    return;
+                }
         if (screen == Screen.FORGERY) {
                     handleForgeryMouseUp(p == null ? -1 : p.x, p == null ? -1 : p.y);
                 }
@@ -324,11 +331,8 @@ public class GamePanel extends JPanel {
                 hoverX = -1;
                 hoverY = -1;
                 if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
-            repaint();
-            return;
-        }
+                    return;
+                }
         if (screen == Screen.FORGERY) {
                     handleForgeryMouseUp(-1, -1);
                 }
@@ -339,6 +343,44 @@ public class GamePanel extends JPanel {
         addMouseListener(mouseHandler);
         addMouseMotionListener(mouseHandler);
         gameLoop = new GameLoop(this::updateGame);
+    }
+
+    public void startTutorialReplay() {
+        gameLoop.stop();
+        pressedKeys.clear();
+        screen = Screen.MENU;
+        tutorialIndex = 0;
+        showTutorialOverlay = true;
+        objectiveWindowOpen = false;
+        repaint();
+    }
+
+    private void handleTutorialClick(int x, int y) {
+        if (TUTORIAL_SKIP_BOUNDS.contains(x, y)) {
+            skipEntireTutorial();
+        } else if (TUTORIAL_BACK_BOUNDS.contains(x, y) && tutorialIndex > 0) {
+            tutorialIndex--;
+            repaint();
+        } else if (TUTORIAL_NEXT_BOUNDS.contains(x, y)) {
+            if (tutorialIndex < 9) {
+                tutorialIndex++;
+                repaint();
+            } else {
+                tutorialPractice = true;
+                tutorialIndex = 0;
+                showTutorialOverlay = false;
+                startGame(0);
+            }
+        }
+    }
+
+    private void skipEntireTutorial() {
+        showTutorialOverlay = false;
+        tutorialIndex = 0;
+        tutorialPractice = false;
+        levelManager.markTutorialSeen();
+        screen = Screen.MENU;
+        repaint();
     }
 
     private Point toCanvasPoint(int rawX, int rawY) {
@@ -377,6 +419,7 @@ public class GamePanel extends JPanel {
                     || MENU_SETTINGS_BOUNDS.contains(hoverX, hoverY)
                     || MENU_QUIT_BOUNDS.contains(hoverX, hoverY)
                     || MENU_SHOP_BOUNDS.contains(hoverX, hoverY)
+                    || MENU_TUTORIAL_BOUNDS.contains(hoverX, hoverY)
                     || MENU_GALLERY_BOUNDS.contains(hoverX, hoverY);
             } else if (screen == Screen.LEVEL_SELECT) {
                 int level = levelAt(hoverX, hoverY);
@@ -524,11 +567,8 @@ public class GamePanel extends JPanel {
         });
         bindAction("X", "zoomTool", () -> {
             if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
-            repaint();
-            return;
-        }
+                return;
+            }
         if (screen == Screen.FORGERY) {
                 forgeryZoomed = !forgeryZoomed;
                 SoundEffects.play(SoundEffects.Cue.CLICK);
@@ -537,11 +577,8 @@ public class GamePanel extends JPanel {
         });
         bindAction("B", "brushTool", () -> {
             if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
-            repaint();
-            return;
-        }
+                return;
+            }
         if (screen == Screen.FORGERY) {
                 forgeryFillMode = false;
                 SoundEffects.play(SoundEffects.Cue.CLICK);
@@ -550,11 +587,8 @@ public class GamePanel extends JPanel {
         });
         bindAction("K", "fillTool", () -> {
             if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
-            repaint();
-            return;
-        }
+                return;
+            }
         if (screen == Screen.FORGERY) {
                 forgeryFillMode = true;
                 SoundEffects.play(SoundEffects.Cue.CLICK);
@@ -733,6 +767,22 @@ public class GamePanel extends JPanel {
         repaint();
     }
 
+    private void openObjectiveWindow() {
+        objectiveWindowOpen = true;
+        pressedKeys.clear();
+        gameLoop.stop();
+        updateCursor();
+        repaint();
+    }
+
+    private void closeObjectiveWindow() {
+        objectiveWindowOpen = false;
+        updateCursor();
+        if (screen == Screen.PLAYING) gameLoop.start();
+        requestFocusInWindow();
+        repaint();
+    }
+
     private void togglePause() {
         if (screen == Screen.PLAYING) {
             screen = Screen.PAUSED;
@@ -746,10 +796,12 @@ public class GamePanel extends JPanel {
     }
 
     private void handleEscape() {
+        if (objectiveWindowOpen) {
+            closeObjectiveWindow();
+            return;
+        }
         if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
-            repaint();
+            skipEntireTutorial();
             return;
         }
         if (screen == Screen.FORGERY) {
@@ -790,7 +842,18 @@ public class GamePanel extends JPanel {
     }
 
     private void handleClick(int x, int y) {
+        if (objectiveWindowOpen) {
+            if (OBJECTIVE_CLOSE_BOUNDS.contains(x, y) || !OBJECTIVE_WINDOW_BOUNDS.contains(x, y)) {
+                closeObjectiveWindow();
+            }
+            return;
+        }
         if (screen == Screen.MENU) {
+            if (MENU_TUTORIAL_BOUNDS.contains(x, y)) {
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                startTutorialReplay();
+                return;
+            }
             if (MENU_PLAY_BOUNDS.contains(x, y)) {
                 SoundEffects.play(SoundEffects.Cue.CLICK);
                 screen = Screen.LEVEL_SELECT;
@@ -913,6 +976,11 @@ public class GamePanel extends JPanel {
                 SoundEffects.play(SoundEffects.Cue.CLICK);
                 handleEscape();
             }
+        } else if (screen == Screen.PLAYING) {
+            if (new Rectangle(12, 25, 230, 22).contains(x, y)) {
+                SoundEffects.play(SoundEffects.Cue.CLICK);
+                openObjectiveWindow();
+            }
         } else if (screen == Screen.PAUSED) {
             if (buttonBounds(390, PAUSE_BTN_CONTINUE_Y).contains(x, y)) resumeGame();
             else if (buttonBounds(390, PAUSE_BTN_RESTART_Y).contains(x, y)) startGame();
@@ -994,8 +1062,6 @@ public class GamePanel extends JPanel {
     private void updateGame(double dt) {
         if (world == null) return;
         if (showTutorialOverlay) {
-            showTutorialOverlay = false;
-            levelManager.markTutorialSeen();
             repaint();
             return;
         }
@@ -1032,6 +1098,17 @@ public class GamePanel extends JPanel {
         }
         world.update(dt, input);
         if (world.isWon()) {
+            if (tutorialPractice) {
+                tutorialPractice = false;
+                levelManager.markTutorialSeen();
+                screen = Screen.MENU;
+                uiToast = "PRACTICE COMPLETE";
+                gameLoop.stop();
+                pressedKeys.clear();
+                updateCursor();
+                repaint();
+                return;
+            }
             lastResult = levelManager.recordCompletion(world);
             screen = Screen.CURATOR_INSPECTION;
             gameLoop.stop();
@@ -1102,6 +1179,7 @@ public class GamePanel extends JPanel {
             else if (screen == Screen.CURATOR_INSPECTION) drawCuratorInspection(g);
             else if (screen == Screen.VICTORY) drawVictory(g);
             else if (screen == Screen.GAME_OVER) drawOverlay(g, "HEIST BUSTED", world == null ? "" : world.getEndReason(), "TRY AGAIN", "", "LEVEL SELECT");
+            if (objectiveWindowOpen) drawObjectiveWindow(g);
         }
         g.dispose();
     }
@@ -2361,6 +2439,12 @@ public class GamePanel extends JPanel {
         } else {
             g.setColor(Color.WHITE);
             g.drawString("FORGE & SWAP ARTWORK", 18, 38);
+            int infoX = 188;
+            g.setColor(new Color(225, 181, 100));
+            g.fillOval(infoX, 28, 12, 12);
+            g.setColor(new Color(20, 20, 26));
+            g.setFont(new Font("Monospaced", Font.BOLD, 9));
+            g.drawString("i", infoX + 4, 37);
         }
 
         // Compact Satchel Badge
@@ -2837,13 +2921,14 @@ public class GamePanel extends JPanel {
         drawImageButton(g, uiAssets.btnCustomize, MENU_CUSTOMIZE_BOUNDS, "CUSTOMIZE", false);
         drawImageButton(g, uiAssets.btnSettings, MENU_SETTINGS_BOUNDS, "SETTINGS", false);
         drawImageButton(g, uiAssets.btnQuit, MENU_QUIT_BOUNDS, "QUIT", false);
+        drawButton(g, "TUTORIAL", MENU_TUTORIAL_BOUNDS.x, MENU_TUTORIAL_BOUNDS.y, MENU_TUTORIAL_BOUNDS.contains(hoverX, hoverY));
         drawMenuVolumeControl(g);
 
         g.setColor(new Color(10, 12, 18, 175));
-        g.fillRoundRect(WIDTH / 2 - 205, 535, 410, 22, 8, 8);
+        g.fillRoundRect(WIDTH / 2 - 205, 578, 410, 22, 8, 8);
         g.setFont(new Font("Monospaced", Font.PLAIN, 11));
         g.setColor(new Color(215, 206, 212));
-        drawCentered(g, "F11 TO TOGGLE FULL SCREEN   |   404Tulog Productions", WIDTH / 2, 550);
+        drawCentered(g, "F11 TO TOGGLE FULL SCREEN   |   404Tulog Productions", WIDTH / 2, 593);
     }
 
     private void drawMenuVolumeControl(Graphics2D g) {
@@ -2851,11 +2936,14 @@ public class GamePanel extends JPanel {
         boolean muted = SoundEffects.isMuted();
         g.setColor(new Color(28, 25, 34, 230));
         g.fillRoundRect(speaker.x, speaker.y, speaker.width, speaker.height, 8, 8);
-        g.setColor(muted ? new Color(150, 140, 150) : new Color(255, 219, 142));
+        g.setColor(MENU_SPEAKER_BOUNDS.contains(hoverX, hoverY) || draggingVolume
+            ? new Color(255, 219, 142)
+            : (muted ? new Color(150, 140, 150) : new Color(225, 181, 100)));
         g.drawRoundRect(speaker.x, speaker.y, speaker.width, speaker.height, 8, 8);
 
         int cx = speaker.x + speaker.width / 2;
         int cy = speaker.y + speaker.height / 2;
+        g.setColor(muted ? new Color(150, 140, 150) : new Color(225, 181, 100));
         g.fillRect(cx - 8, cy - 5, 6, 10);
         int[] coneX = {cx - 3, cx + 5, cx + 5, cx - 3};
         int[] coneY = {cy - 5, cy - 10, cy + 10, cy + 5};
@@ -2864,25 +2952,31 @@ public class GamePanel extends JPanel {
             g.drawArc(cx + 2, cy - 8, 13, 16, -55, 110);
             g.drawArc(cx + 4, cy - 12, 18, 24, -55, 110);
         } else {
-            g.drawLine(cx + 3, cy - 8, cx + 13, cy + 8);
-            g.drawLine(cx + 13, cy - 8, cx + 3, cy + 8);
+            g.setStroke(new BasicStroke(2.5f));
+            g.drawLine(cx + 1, cy - 9, cx + 14, cy + 9);
+            g.drawLine(cx + 14, cy - 9, cx + 1, cy + 9);
         }
 
         Rectangle track = MENU_VOLUME_TRACK_BOUNDS;
         g.setColor(new Color(75, 68, 80));
         g.fillRoundRect(track.x, track.y, track.width, track.height, 6, 6);
-        int fillHeight = (int) Math.round(track.height * SoundEffects.getVolume());
+        float volume = Math.max(0.0f, Math.min(1.0f, SoundEffects.getVolume()));
+        int fillHeight = (int) Math.round(track.height * volume);
         int fillY = track.y + track.height - fillHeight;
         g.setColor(muted ? new Color(120, 112, 120) : new Color(225, 181, 100));
         g.fillRoundRect(track.x, fillY, track.width, fillHeight, 6, 6);
         g.setColor(new Color(255, 219, 142));
         g.fillOval(track.x - 6, fillY - 6, track.width + 12, 12);
+        g.setFont(new Font("Monospaced", Font.BOLD, 11));
+        g.setColor(muted ? new Color(150, 140, 150) : new Color(255, 219, 142));
+        drawCentered(g, muted ? "MUTE" : (int) Math.round(SoundEffects.getVolume() * 100) + "%",
+            track.x + track.width / 2, track.y - 10);
     }
 
     private void updateMenuVolume(int y) {
         Rectangle track = MENU_VOLUME_TRACK_BOUNDS;
         float value = (float) ((track.y + track.height - y) / (double) track.height);
-        SoundEffects.setVolume(value);
+        SoundEffects.setVolume(Math.max(0.0f, Math.min(1.0f, value)));
     }
 
     private void drawLevelSelect(Graphics2D g) {
@@ -4252,7 +4346,7 @@ public class GamePanel extends JPanel {
     private void updateSettingsVolume(int x) {
         Rectangle track = settingsVolumeTrackBounds();
         float value = (float) ((x - track.x) / (double) track.width);
-        SoundEffects.setVolume(value);
+        SoundEffects.setVolume(Math.max(0.0f, Math.min(1.0f, value)));
     }
 
     private int settingsRowAt(int x, int y) {
@@ -5121,11 +5215,72 @@ public class GamePanel extends JPanel {
         drawButton(g, "READ CHRONICLE ➔", 390, 508, false);
     }
 
+    private void drawObjectiveWindow(Graphics2D g) {
+        g.setColor(new Color(2, 5, 12, 190));
+        g.fillRect(0, 0, WIDTH, HEIGHT);
+        g.setColor(new Color(20, 28, 42));
+        g.fillRoundRect(OBJECTIVE_WINDOW_BOUNDS.x, OBJECTIVE_WINDOW_BOUNDS.y,
+            OBJECTIVE_WINDOW_BOUNDS.width, OBJECTIVE_WINDOW_BOUNDS.height, 12, 12);
+        g.setStroke(new BasicStroke(3f));
+        g.setColor(new Color(225, 181, 100));
+        g.drawRoundRect(OBJECTIVE_WINDOW_BOUNDS.x, OBJECTIVE_WINDOW_BOUNDS.y,
+            OBJECTIVE_WINDOW_BOUNDS.width, OBJECTIVE_WINDOW_BOUNDS.height, 12, 12);
+        g.setFont(new Font("Serif", Font.BOLD, 22));
+        g.setColor(new Color(255, 219, 142));
+        drawCentered(g, "YOUR HEIST OBJECTIVE", WIDTH / 2, 190);
+
+        g.setFont(new Font("Monospaced", Font.BOLD, 12));
+        g.setColor(new Color(235, 230, 215));
+        String[] objectives = {
+            "1. Find the target paintings inside the museum.",
+            "2. Approach a painting and hold E to replicate it.",
+            "3. Complete the replication process.",
+            "4. Replace the original artwork using F.",
+            "5. Avoid guards and security cameras.",
+            "6. Reach the exit after replacing all required paintings."
+        };
+        int y = 218;
+        for (String line : objectives) {
+            g.drawString(line, 250, y);
+            y += 24;
+        }
+
+        g.setFont(new Font("Serif", Font.BOLD, 16));
+        g.setColor(new Color(255, 219, 142));
+        g.drawString("CONTROLS", 250, 382);
+        g.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        g.setColor(new Color(205, 215, 225));
+        String[] controls = {
+            "WASD / Arrows - Move",
+            "Shift - Sprint",
+            "Ctrl - Sneak",
+            "E - Interact / Copy",
+            "F - Swap artwork",
+            "Q - Distraction",
+            "P - Pause"
+        };
+        y = 402;
+        for (int i = 0; i < controls.length; i++) {
+            int column = i < 4 ? 250 : 470;
+            int row = i < 4 ? y + i * 18 : y + (i - 4) * 18;
+            g.drawString(controls[i], column, row);
+        }
+
+        g.setColor(new Color(12, 14, 20));
+        g.fillRoundRect(OBJECTIVE_CLOSE_BOUNDS.x, OBJECTIVE_CLOSE_BOUNDS.y,
+            OBJECTIVE_CLOSE_BOUNDS.width, OBJECTIVE_CLOSE_BOUNDS.height, 8, 8);
+        g.setColor(new Color(235, 198, 108));
+        g.drawRoundRect(OBJECTIVE_CLOSE_BOUNDS.x, OBJECTIVE_CLOSE_BOUNDS.y,
+            OBJECTIVE_CLOSE_BOUNDS.width, OBJECTIVE_CLOSE_BOUNDS.height, 8, 8);
+        g.setFont(new Font("Monospaced", Font.BOLD, 18));
+        g.drawString("X", 710, 183);
+    }
+
     private void drawTutorialOverlay(Graphics2D g) {
         g.setColor(new Color(8, 10, 18, 225));
         g.fillRect(0, 0, WIDTH, HEIGHT);
 
-        int pw = 560, ph = 340;
+        int pw = 560, ph = 390;
         int px = (WIDTH - pw) / 2, py = (HEIGHT - ph) / 2;
         g.setColor(new Color(22, 26, 38));
         g.fillRoundRect(px, py, pw, ph, 14, 14);
@@ -5133,28 +5288,39 @@ public class GamePanel extends JPanel {
         g.setStroke(new BasicStroke(2f));
         g.drawRoundRect(px, py, pw, ph, 14, 14);
 
-        g.setFont(new Font("Serif", Font.BOLD, 24));
-        drawCentered(g, "HOW TO PLAY: PAINT HEIST", WIDTH / 2, py + 42);
-
-        g.setFont(new Font("Monospaced", Font.PLAIN, 14));
-        g.setColor(new Color(235, 230, 215));
-        String[] lines = {
-            "WASD / Arrows  : Move",
-            "SHIFT          : Sprint (creates noise)",
-            "E              : Copy painting / Hide / Secret Passage",
-            "F              : Swap painting with your forgery",
-            "Q              : Throw distraction",
-            "ESC            : Pause / Resume"
+        String[][] steps = {
+            {"MOVEMENT", "WASD or Arrow Keys move through the museum."},
+            {"SPRINT", "Hold SHIFT to sprint. Running creates noise."},
+            {"SNEAK", "Hold CTRL to sneak and move quietly."},
+            {"INTERACT", "Hold E near paintings, hiding spots, doors, or passages."},
+            {"HIDING SPOTS", "Enter wardrobes and lockers to break visual contact."},
+            {"GUARD DETECTION", "Yellow markers mean suspicion. Red markers mean alarm."},
+            {"DISTRACTION", "Press Q to throw a distraction and divert guards."},
+            {"MUSEUM NAVIGATION", "Study rooms, use cover, and plan a route to the exit."},
+            {"REPLICATION", "Approach a painting, hold E, and enter the forgery studio."},
+            {"REPLACE & PRACTICE", "Draw the replica, finish it, replace the original with F, then exit."}
         };
-        int ly = py + 95;
-        for (String line : lines) {
-            g.drawString(line, px + 44, ly);
-            ly += 30;
-        }
+        String[] step = steps[Math.max(0, Math.min(tutorialIndex, steps.length - 1))];
+        g.setFont(new Font("Serif", Font.BOLD, 24));
+        g.setColor(new Color(255, 219, 142));
+        drawCentered(g, step[0], WIDTH / 2, py + 46);
+        g.setFont(new Font("Monospaced", Font.BOLD, 12));
+        g.setColor(new Color(180, 170, 155));
+        drawCentered(g, "BASIC TUTORIAL  " + (tutorialIndex + 1) + " / " + steps.length, WIDTH / 2, py + 72);
+        g.setFont(new Font("Monospaced", Font.PLAIN, 15));
+        g.setColor(new Color(235, 230, 215));
+        drawWrappedText(g, step[1], px + 24, py + 118, pw - 48, 22);
+        g.setFont(new Font("Monospaced", Font.BOLD, 11));
+        g.setColor(new Color(125, 205, 235));
+        drawCentered(g, tutorialIndex >= 8
+            ? "The next page starts the real practice museum."
+            : "Tip: Read each control before continuing.", WIDTH / 2, py + 204);
 
-        g.setFont(new Font("Monospaced", Font.BOLD, 13));
-        g.setColor(new Color(235, 198, 108));
-        drawCentered(g, "Click anywhere to start!", WIDTH / 2, py + ph - 28);
+        drawButton(g, "BACK", TUTORIAL_BACK_BOUNDS.x, TUTORIAL_BACK_BOUNDS.y,
+            tutorialIndex > 0);
+        drawButton(g, "SKIP", TUTORIAL_SKIP_BOUNDS.x, TUTORIAL_SKIP_BOUNDS.y, false);
+        drawButton(g, tutorialIndex == 9 ? "PRACTICE" : "NEXT",
+            TUTORIAL_NEXT_BOUNDS.x, TUTORIAL_NEXT_BOUNDS.y, true);
     }
 
     private void drawVictory(Graphics2D g) {
@@ -6099,6 +6265,41 @@ public class GamePanel extends JPanel {
         g.setFont(new Font("Monospaced", Font.BOLD, 12));
         g.setColor(hovered ? new Color(255, 246, 218) : new Color(255, 237, 199));
         drawCentered(g, label, x + 90, y + 28);
+    }
+
+    private static void drawWrappedText(Graphics2D g, String text, int x, int baseline,
+            int maxWidth, int lineHeight) {
+        FontMetrics metrics = g.getFontMetrics();
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split("\\s+")) {
+            String candidate = line.length() == 0 ? word : line + " " + word;
+            if (metrics.stringWidth(candidate) <= maxWidth) {
+                line.setLength(0);
+                line.append(candidate);
+            } else {
+                if (line.length() > 0) {
+                    lines.add(line.toString());
+                    line.setLength(0);
+                }
+                String remaining = word;
+                while (metrics.stringWidth(remaining) > maxWidth) {
+                    int split = remaining.length();
+                    while (split > 1 && metrics.stringWidth(remaining.substring(0, split)) > maxWidth) {
+                        split--;
+                    }
+                    lines.add(remaining.substring(0, split));
+                    remaining = remaining.substring(split);
+                }
+                if (!remaining.isEmpty()) line.append(remaining);
+            }
+        }
+        if (line.length() > 0) lines.add(line.toString());
+
+        int startBaseline = baseline;
+        for (int i = 0; i < lines.size(); i++) {
+            drawCentered(g, lines.get(i), x + maxWidth / 2, startBaseline + i * lineHeight);
+        }
     }
 
     private static void drawCentered(Graphics2D g, String text, int centerX, int baseline) {
