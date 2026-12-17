@@ -9,6 +9,9 @@ import java.util.Properties;
 import java.util.Set;
 
 public final class LevelManager {
+    // OOP CONCEPT: ENCAPSULATION
+    // Save, unlock, score, and equipment state are private and changed through methods.
+    // === Shop and Upgrade Settings ===
     public static final String[] OUTFIT_NAMES = {
         "Classic Red", "Yellow Variant", "Orange Variant", "Green Variant", "Blue Variant"
     };
@@ -55,8 +58,12 @@ public final class LevelManager {
     public static final int MAX_EQUIPPED = 2;
 
     private static final Path SAVE_FILE = Paths.get(System.getProperty("user.home"), ".paintheist-save.properties");
+    // DSA CONCEPT: ARRAYS
+    // Fixed-size arrays store best scores and best times for each museum level.
     private final int[] bestScores = new int[MuseumLevel.all().size()];
     private final int[] bestTimes = new int[MuseumLevel.all().size()];
+    // DSA CONCEPT: HASHSET
+    // Sets store unique owned and equipped item names without duplicate entries.
     private final Set<String> ownedUpgrades = new HashSet<>();
     private final Set<String> equippedItems = new HashSet<>();
     private int unlockedLevels = 1;
@@ -70,11 +77,13 @@ public final class LevelManager {
     private boolean visionConesEnabled = true;
     private boolean promptsEnabled = true;
 
+    // === Constructor ===
     public LevelManager() {
         for (int i = 0; i < bestTimes.length; i++) bestTimes[i] = -1;
         load();
     }
 
+    // === Progress and Unlock Getters ===
     public boolean isUnlocked(int levelIndex) {
         return levelIndex >= 0 && levelIndex < unlockedLevels;
     }
@@ -301,6 +310,7 @@ public final class LevelManager {
             bonusLoot, stolenLoot, totalLoot);
     }
 
+    // === Save Data Loading ===
     private void load() {
         if (!Files.isRegularFile(SAVE_FILE)) return;
         Properties props = new Properties();
@@ -355,6 +365,7 @@ public final class LevelManager {
         }
     }
 
+    // === Save Data Writing ===
     private void save() {
         Properties props = new Properties();
         props.setProperty("unlockedLevels", Integer.toString(unlockedLevels));

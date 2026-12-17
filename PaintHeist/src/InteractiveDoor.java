@@ -6,6 +6,7 @@ import java.awt.Rectangle;
  * Closed doors block vision cones and physical movement.
  */
 public final class InteractiveDoor {
+    // === Door Configuration and State ===
     private final int id;
     private final String name;
     private final int x;
@@ -18,6 +19,7 @@ public final class InteractiveDoor {
     private double autoCloseTimer;
     private int swingDirection = 1;
 
+    // === Constructors ===
     public InteractiveDoor(int id, String name, int x, int y, int width, int height, boolean horizontal) {
         this.id = id;
         this.name = name != null ? name : "Museum Door";
@@ -30,6 +32,7 @@ public final class InteractiveDoor {
         this.openProgress = 0.0;
     }
 
+    // === Door Update ===
     public void update(double dt, boolean actorInsideDoorway) {
         double target = open ? 1.0 : 0.0;
         if (openProgress < target) {
@@ -46,6 +49,7 @@ public final class InteractiveDoor {
         }
     }
 
+    // === Door Queries ===
     public boolean isBlockingMovement() {
         return openProgress < 0.65;
     }
@@ -107,6 +111,7 @@ public final class InteractiveDoor {
         return new Rectangle(x - padding, y - padding, width + padding * 2, height + padding * 2);
     }
 
+    // === Door Actions ===
     public void open(boolean slam) {
         this.open = true;
         this.autoCloseTimer = 9.0;
@@ -128,6 +133,7 @@ public final class InteractiveDoor {
         }
     }
 
+    // === Configuration Data ===
     public static final class Data {
         private final int id;
         private final String name;

@@ -5,18 +5,23 @@ import java.util.Collections;
 import java.util.List;
 
 public final class SecretPassage {
+    // OOP CONCEPT: ENCAPSULATION
+    // Passage entrances and discovery state are private and accessed through public methods.
+    // === Passage Configuration and State ===
     private final String name;
     private final Rectangle firstEntrance;
     private final Rectangle secondEntrance;
     private boolean discovered;
     private double revealSeconds;
 
+    // === Constructor ===
     public SecretPassage(String name, Rectangle firstEntrance, Rectangle secondEntrance) {
         this.name = name;
         this.firstEntrance = new Rectangle(firstEntrance);
         this.secondEntrance = new Rectangle(secondEntrance);
     }
 
+    // === Passage Queries and State ===
     public String getName() { return name; }
     public boolean isDiscovered() { return discovered; }
     public double getRevealProgress() { return Math.min(1, revealSeconds / 0.8); }
@@ -43,6 +48,7 @@ public final class SecretPassage {
         revealSeconds = 0;
     }
 
+    // === Passage Update and Traversal ===
     public void update(double dt) {
         revealSeconds = Math.min(0.8, revealSeconds + dt);
     }
@@ -70,6 +76,8 @@ public final class SecretPassage {
         double distance = Math.hypot(dx, dy);
         double ux = distance < 0.001 ? 1.0 : dx / distance;
         double uy = distance < 0.001 ? 0.0 : dy / distance;
+        // DSA CONCEPT: ARRAYS
+        // A two-dimensional array stores candidate landing offsets around the opposite entrance.
         double[][] offsets = {
             {ux * 30, uy * 30},
             {-uy * 30, ux * 30},
@@ -79,6 +87,8 @@ public final class SecretPassage {
             {30, 0},
             {-30, 0}
         };
+        // DSA CONCEPT: ARRAYLIST
+        // ArrayList stores the resulting landing points in traversal order.
         List<Point> points = new ArrayList<>(offsets.length);
         for (double[] offset : offsets) {
             points.add(new Point(
@@ -97,6 +107,7 @@ public final class SecretPassage {
         return Math.hypot(x - nearestX, y - nearestY);
     }
 
+    // === Level Configuration Data ===
     public static final class Data {
         private final String name;
         private final Rectangle firstEntrance;

@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class Guard {
+    // OOP CONCEPT: ENCAPSULATION
+    // Guard position, route, suspicion, and state are private fields with controlled getters.
+    // === Guard States and Types ===
     public enum State { PATROL, SUSPICIOUS, INVESTIGATING, INSPECT, ALERT, CHASE, SEARCH, RETURN, INSPECTING_ART }
 
     public enum DetectionStage {
@@ -23,6 +26,9 @@ public final class Guard {
 
     public static final int WIDTH = 24;
     public static final int HEIGHT = 24;
+    // === Guard Instance Variables ===
+    // DSA CONCEPT: ARRAYLIST
+    // The patrol route and planned path store ordered Point values for guard movement.
     private final List<Point> patrolRoute;
     private final int patrolSpeed;
     private final String name;
@@ -71,10 +77,12 @@ public final class Guard {
     private int sentryTurnPhase;
     private double patrolStuckTimer;
 
+    // === Constructors and Camera Alerts ===
     public Guard(String name, double x, double y, int speed, Point... route) {
         this(name, GuardType.REGULAR, x, y, speed, route);
     }
 
+    // === Guard AI Update ===
     public Guard(String name, GuardType guardType, double x, double y, int speed, Point... route) {
         this.name = name;
         this.guardType = guardType != null ? guardType : GuardType.REGULAR;
@@ -121,6 +129,8 @@ public final class Guard {
         setSpeechBubble(msg, new Color(255, 50, 50), 2.5);
     }
 
+    // OOP CONCEPT: POLYMORPHISM (METHOD OVERLOADING)
+    // Several update overloads provide common and detailed guard update calls.
     public void update(double dt, MuseumMap map, double playerX, double playerY, boolean hidden,
                        boolean sprinting, boolean sneaking, boolean hasNoise, double noiseX, double noiseY,
                        double noiseRadius) {

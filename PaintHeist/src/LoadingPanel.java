@@ -19,6 +19,9 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 public class LoadingPanel extends JPanel {
+    // OOP CONCEPT: INHERITANCE
+    // LoadingPanel extends JPanel so Swing can render it as a loading screen.
+    // === Loading Screen Configuration ===
     private static final long serialVersionUID = 1L;
     private static final int VIRTUAL_WIDTH = 960;
     private static final int VIRTUAL_HEIGHT = 600;
@@ -64,6 +67,7 @@ public class LoadingPanel extends JPanel {
     private static final Color GOLD_DARK = new Color(130, 103, 64);
     private static final Color OBSIDIAN = new Color(12, 11, 16);
 
+    // === Constructor and Input Handling ===
     public LoadingPanel(Consumer<GamePanel.Assets> onFinished) {
         this.onFinished = onFinished;
         this.currentTip = HEIST_TIPS[new Random().nextInt(HEIST_TIPS.length)];
@@ -139,6 +143,9 @@ public class LoadingPanel extends JPanel {
     }
 
     @Override
+    // === Rendering and Drawing ===
+    // OOP CONCEPT: POLYMORPHISM (METHOD OVERRIDING)
+    // This overrides JPanel's paintComponent to draw the loading screen.
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         int panelW = getWidth();

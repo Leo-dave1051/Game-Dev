@@ -1,6 +1,7 @@
 import java.awt.Point;
 
 public final class SecurityCamera {
+    // === Camera Configuration and State ===
     private final String name;
     private final double x;
     private final double y;
@@ -14,6 +15,7 @@ public final class SecurityCamera {
     private boolean newDetection;
     private double exposureSeconds;
 
+    // === Constructors ===
     public SecurityCamera(String name, double x, double y, double facingDegrees,
                           double sweepDegrees, double radius, double sweepSpeed) {
         this(name, x, y, facingDegrees, sweepDegrees, radius, sweepSpeed, 0.9);
@@ -34,6 +36,7 @@ public final class SecurityCamera {
         this.detectionSeconds = detectionSeconds;
     }
 
+    // === Camera Detection Update ===
     public void update(double dt, MuseumMap map, double targetX, double targetY,
                        boolean hidden, boolean securityDisabled) {
         newDetection = false;
@@ -62,6 +65,7 @@ public final class SecurityCamera {
         }
     }
 
+    // === Camera Getters and State Queries ===
     public double getFacingAngle() {
         return baseAngle + Math.sin(elapsed * sweepSpeed) * sweepRadians;
     }

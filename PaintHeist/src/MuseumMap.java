@@ -16,10 +16,15 @@ import java.util.PriorityQueue;
 import java.util.Set;
 
 public final class MuseumMap {
+    // OOP CONCEPT: ENCAPSULATION
+    // The map stores its objects in private lists and exposes controlled getter methods.
+    // === Map Constants and Objects ===
     public static final int WIDTH = 960;
     public static final int HEIGHT = 600;
     private static final int TILE = 20;
     private final MuseumLevel level;
+    // DSA CONCEPT: ARRAYLIST
+    // ArrayLists store changing groups of map objects and collision rectangles.
     private final List<Rectangle> solids = new ArrayList<>();
     private final List<Painting> paintings = new ArrayList<>();
     private final List<HideSpot> hideSpots = new ArrayList<>();
@@ -39,6 +44,7 @@ public final class MuseumMap {
     private BufferedImage staticLayer;
     private double securityDisabledSeconds;
 
+    // === Constructors and Map Building ===
     public MuseumMap() {
         this(MuseumLevel.get(0));
     }
@@ -88,6 +94,8 @@ public final class MuseumMap {
         }
     }
 
+    // OOP CONCEPT: ABSTRACTION
+    // The public findPath and map getters hide collection updates and pathfinding details from callers.
     private static void copyInto(List<Rectangle> source, List<Rectangle> destination) {
         for (Rectangle rectangle : source) destination.add(new Rectangle(rectangle));
     }
@@ -96,6 +104,7 @@ public final class MuseumMap {
         solids.add(new Rectangle(x, y, width, height));
     }
 
+    // === Map Getters ===
     public List<Painting> getPaintings() { return Collections.unmodifiableList(paintings); }
     public List<HideSpot> getHideSpots() { return Collections.unmodifiableList(hideSpots); }
     public List<Rectangle> getSolids() { return Collections.unmodifiableList(solids); }
@@ -424,6 +433,10 @@ public final class MuseumMap {
         return new Point2D.Double(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance);
     }
 
+    // === A* Pathfinding ===
+    // A priority queue checks the map grid; HashMaps track costs and previous cells.
+    // DSA CONCEPT: A* PATHFINDING AND GRAPH SEARCH
+    // The grid is treated as a graph, and A* estimates the shortest walkable route for a guard.
     public List<Point> findPath(double fromX, double fromY, double toX, double toY, int actorWidth, int actorHeight) {
         int columns = getWidth() / TILE;
         int rows = getHeight() / TILE;
@@ -431,6 +444,8 @@ public final class MuseumMap {
         int goal = nearestCell(toX, toY, actorWidth, actorHeight, columns, rows);
         if (start < 0 || goal < 0) return Collections.emptyList();
 
+        // DSA CONCEPT: PRIORITYQUEUE, HASHMAP, HASHSET, AND A* GRAPH SEARCH
+        // A* uses a score-ordered frontier, maps for costs and previous cells, and a visited set.
         PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(node -> node.score));
         Map<Integer, Double> costs = new HashMap<>();
         Map<Integer, Integer> previous = new HashMap<>();

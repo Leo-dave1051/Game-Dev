@@ -39,6 +39,9 @@ import java.util.Map;
 import java.util.Set;
 
 public class GamePanel extends JPanel {
+    // OOP CONCEPT: INHERITANCE
+    // GamePanel extends Swing's JPanel to use its window and drawing behavior.
+    // === Screen States and Loaded Assets ===
     private static final long serialVersionUID = 1L;
     private enum Screen {
         MENU, LEVEL_SELECT, SHOP, CUSTOMIZE, SETTINGS, GALLERY, PLAYING, FORGERY, PAUSED, VICTORY, GAME_OVER, CURATOR_INSPECTION
@@ -131,7 +134,13 @@ public class GamePanel extends JPanel {
     private static final Rectangle MENU_SPEAKER_BOUNDS = new Rectangle(858, 496, 34, 34);
     private static final Rectangle MENU_VOLUME_TRACK_BOUNDS = new Rectangle(870, 378, 10, 100);
 
+    // === Instance Variables ===
+    // These fields hold pressed keys, the current world, menu state, and forgery-studio state.
+    // DSA CONCEPT: HASHSET
+    // Keeps currently pressed keys in a set so each key state is checked once.
     private final Set<String> pressedKeys = new HashSet<>();
+    // DSA CONCEPT: HASHMAP
+    // Caches tinted player images by their original image for quick reuse.
     private final GameLoop gameLoop;
     private final LevelManager levelManager = new LevelManager();
     private final BufferedImage[][] playerSpriteFrames;
@@ -169,6 +178,8 @@ public class GamePanel extends JPanel {
     private double cameraY;
     private MuseumMap.Painting forgeryPainting;
     private BufferedImage forgeryCanvas;
+    // DSA CONCEPT: ARRAYLIST (STACK BEHAVIOR)
+    // The undo and redo lists store forgery snapshots and remove the newest snapshot last.
     private final java.util.List<BufferedImage> forgeryUndoList = new java.util.ArrayList<>();
     private final java.util.List<BufferedImage> forgeryRedoList = new java.util.ArrayList<>();
     private Color forgerySelectedColor = Color.BLACK;
@@ -195,6 +206,7 @@ public class GamePanel extends JPanel {
     private double brushSoundCooldown;
     private boolean draggingVolume;
 
+    // === Constructors and Input Setup ===
     public GamePanel() {
         this(loadAssets());
         showTutorialOverlay = levelManager.shouldShowTutorial();
@@ -455,6 +467,7 @@ public class GamePanel extends JPanel {
         }
     }
 
+    // === Input Handling ===
     private void installKeys() {
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(event -> {
             if (!isShowing()) return false;
@@ -1033,7 +1046,10 @@ public class GamePanel extends JPanel {
         repaint();
     }
 
+    // OOP CONCEPT: POLYMORPHISM (METHOD OVERRIDING)
+    // This overrides JPanel's paintComponent method to draw the game's current screen.
     @Override
+    // === Rendering and Drawing ===
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         int panelW = getWidth();
@@ -6345,6 +6361,8 @@ public class GamePanel extends JPanel {
         return copy;
     }
 
+    // DSA CONCEPT: QUEUE AND ARRAY-BASED FLOOD FILL
+    // An array-based queue visits connected canvas pixels in breadth-first order.
     private void floodFill(BufferedImage img, int startX, int startY, Color targetColor) {
         int targetRgb = targetColor.getRGB();
         int srcRgb = img.getRGB(startX, startY);

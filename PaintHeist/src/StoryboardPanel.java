@@ -29,6 +29,9 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 public class StoryboardPanel extends JPanel {
+    // OOP CONCEPT: INHERITANCE
+    // StoryboardPanel extends JPanel to display scenes inside the Swing window.
+    // === Storyboard Data ===
     private static final Color BG_TOP = new Color(16, 18, 28);
     private static final Color BG_BOTTOM = new Color(28, 22, 34);
     private static final Color GOLD = new Color(235, 198, 108);
@@ -55,7 +58,11 @@ public class StoryboardPanel extends JPanel {
         }
     }
 
+    // DSA CONCEPT: ARRAYLIST
+    // Story beats are stored in an ordered list for playback from first to last.
     private final List<StoryBeat> beats = new ArrayList<>();
+    // DSA CONCEPT: HASHMAP
+    // Scene images are looked up by their file-name key.
     private final Map<String, BufferedImage> sceneImages = new HashMap<>();
     private final Runnable onComplete;
     private int currentBeatIndex = -1;
@@ -65,6 +72,7 @@ public class StoryboardPanel extends JPanel {
     private float fadeAlpha = 0f;
     private boolean finished = false;
 
+    // === Constructor and Story Sequence ===
     public StoryboardPanel(Runnable onComplete) {
         this.onComplete = onComplete;
         setBackground(BG_TOP);
@@ -273,6 +281,9 @@ public class StoryboardPanel extends JPanel {
     }
 
     @Override
+    // === Rendering and Drawing ===
+    // OOP CONCEPT: POLYMORPHISM (METHOD OVERRIDING)
+    // This overrides JPanel's paintComponent to draw the storyboard scene.
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g.create();

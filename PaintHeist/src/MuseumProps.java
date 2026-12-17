@@ -13,6 +13,9 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 
 public final class MuseumProps {
+    // OOP CONCEPT: ENCAPSULATION
+    // Sprite maps and asset-loading helpers are private static implementation details.
+    // === Prop Types and Sprite Maps ===
 
     public enum PropType {
         CABINET_VASE,
@@ -37,6 +40,8 @@ public final class MuseumProps {
     }
 
     private static BufferedImage propsSheet;
+    // DSA CONCEPT: HASHMAP/ENUMMAP
+    // EnumMap stores and quickly retrieves sprite data using prop types as keys.
     private static final Map<PropType, BufferedImage> SPRITE_CACHE = new EnumMap<>(PropType.class);
     private static final Map<PropType, Rectangle> RECT_MAP = new EnumMap<>(PropType.class);
     private static final Map<PropType, String> FILE_MAP = new EnumMap<>(PropType.class);
@@ -135,6 +140,8 @@ public final class MuseumProps {
             }
         }
 
+        // === Transparent Pixel Processing ===
+        // Linked-list queue traversal removes connected dark edge pixels using breadth-first flood fill.
         // 2. Fallback: Slicing from props sheet for any missing sprites
         if (propsSheet == null) {
             propsSheet = loadImageAsset("assets/museum_props.png");
@@ -162,6 +169,9 @@ public final class MuseumProps {
         }
     }
 
+    // === Image Transparency with Flood Fill ===
+    // DSA CONCEPT: LINKEDLIST AND QUEUE
+    // A LinkedList implements Queue for breadth-first flood-fill traversal of edge pixels.
     private static BufferedImage makeTransparent(BufferedImage src) {
         int w = src.getWidth();
         int h = src.getHeight();

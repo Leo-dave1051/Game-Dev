@@ -5,11 +5,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class GameWorld {
+    // OOP CONCEPT: ENCAPSULATION
+    // Player, mission, and tactical state are private and accessed through public methods.
+    // === Player and World Configuration ===
     private static final int PLAYER_WIDTH = 20;
     private static final int PLAYER_HEIGHT = 24;
     private static final double WALK_SPEED = 132;
     private static final double SPRINT_SPEED = 204;
     private final MuseumMap map;
+    // DSA CONCEPT: ARRAYLIST
+    // Dynamic lists hold the guards and cameras active in the current museum.
     private final List<Guard> guards = new ArrayList<>();
     private final List<SecurityCamera> cameras = new ArrayList<>();
     private final NoiseSystem noiseSystem = new NoiseSystem();
@@ -80,10 +85,12 @@ public final class GameWorld {
 
     private double footstepTimer;
 
+    // === Constructors ===
     public GameWorld() {
         this(0);
     }
 
+    // === Main Game Update ===
     public GameWorld(int levelIndex) {
         MuseumLevel level = MuseumLevel.get(levelIndex);
         map = new MuseumMap(level);
@@ -593,6 +600,8 @@ public final class GameWorld {
         return target;
     }
 
+    // OOP CONCEPT: POLYMORPHISM (METHOD OVERLOADING)
+    // This overload supplies a breakdown-free call to the detailed forgery method.
     public void applyCompletedForgery(MuseumMap.Painting painting, java.awt.image.BufferedImage fake, int quality) {
         applyCompletedForgery(painting, fake, quality, null);
     }

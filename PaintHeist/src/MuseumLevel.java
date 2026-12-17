@@ -7,6 +7,11 @@ import java.util.Collections;
 import java.util.List;
 
 public final class MuseumLevel {
+    // OOP CONCEPT: ENCAPSULATION
+    // Level definitions are private and copied or returned through controlled getters.
+    // === Stored Museum Levels ===
+    // DSA CONCEPT: ARRAYLIST
+    // The level list stores museum configurations in their existing display order.
     private static final List<MuseumLevel> LEVELS = createLevels();
 
     private final int id;
@@ -37,6 +42,7 @@ public final class MuseumLevel {
     private final int mapHeight;
     private final List<MuseumLoot> loot;
 
+    // === Constructors ===
     private MuseumLevel(int id, String name, String difficulty, String challenge,
                         Color floorA, Color floorB, int missionSeconds, int mapWidth, int mapHeight,
                         Point playerStart, List<Rectangle> walls, List<Rectangle> cases,
@@ -92,6 +98,7 @@ public final class MuseumLevel {
         return LEVELS.get(index);
     }
 
+    // === Level Configuration ===
     private static List<MuseumLevel> createLevels() {
         List<MuseumLevel> levels = new ArrayList<>();
 

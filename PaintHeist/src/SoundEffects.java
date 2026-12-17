@@ -17,6 +17,7 @@ import javax.sound.sampled.SourceDataLine;
 
 /** Lightweight synthesized sound effects using standard Java Sound PCM audio. */
 public final class SoundEffects {
+    // === Audio Cues ===
     public enum Cue {
         CLICK,
         COPY_COMPLETE,

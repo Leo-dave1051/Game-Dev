@@ -4,8 +4,14 @@ import java.util.Iterator;
 import java.util.List;
 
 public final class NoiseSystem {
+    // OOP CONCEPT: ENCAPSULATION
+    // The noise event list is private and exposed as controlled read-only access.
+    // === Noise Event Storage ===
+    // DSA CONCEPT: ARRAYLIST
+    // The list keeps active noise events until their duration expires.
     private final List<NoiseEvent> events = new ArrayList<>();
 
+    // === Noise Emission and Lifetime ===
     public void emit(double x, double y, double radius, double duration, String source) {
         if (radius <= 0 || duration <= 0) throw new IllegalArgumentException("Noise radius and duration must be positive.");
         events.add(new NoiseEvent(x, y, radius, duration, source));
@@ -39,6 +45,7 @@ public final class NoiseSystem {
         return Collections.unmodifiableList(new ArrayList<>(events));
     }
 
+    // === Individual Noise Event ===
     public static final class NoiseEvent {
         private final double x;
         private final double y;

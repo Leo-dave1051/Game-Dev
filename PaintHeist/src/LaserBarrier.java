@@ -1,8 +1,10 @@
 import java.awt.Rectangle;
 
 public final class LaserBarrier {
+    // === Laser States ===
     public enum State { INACTIVE, WARNING, ACTIVE, DISABLED }
 
+    // === Laser Configuration and Timing ===
     private final String name;
     private final Rectangle bounds;
     private final double periodSeconds;
@@ -12,6 +14,7 @@ public final class LaserBarrier {
     private double elapsedSeconds;
     private State state = State.INACTIVE;
 
+    // === Constructor ===
     public LaserBarrier(String name, Rectangle bounds, double periodSeconds,
                         double warningSeconds, double activeSeconds, double phaseOffsetSeconds) {
         if (periodSeconds <= warningSeconds + activeSeconds || warningSeconds <= 0 || activeSeconds <= 0) {
@@ -25,6 +28,7 @@ public final class LaserBarrier {
         this.phaseOffsetSeconds = phaseOffsetSeconds;
     }
 
+    // === Laser Cycle Update ===
     public void update(double dt, boolean securityDisabled) {
         if (securityDisabled) {
             if (state != State.DISABLED) elapsedSeconds = 0;
@@ -44,6 +48,7 @@ public final class LaserBarrier {
         }
     }
 
+    // === Getters and State Queries ===
     public String getName() { return name; }
     public Rectangle getBounds() { return new Rectangle(bounds); }
     public State getState() { return state; }
@@ -60,6 +65,7 @@ public final class LaserBarrier {
         return 0;
     }
 
+    // === Level Configuration Data ===
     public static final class Data {
         private final String name;
         private final Rectangle bounds;

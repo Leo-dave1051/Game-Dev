@@ -3,9 +3,11 @@ import javax.swing.Timer;
 
 /** Fixed-cadence Swing timer loop that passes measured elapsed seconds per tick. */
 public final class GameLoop {
+    // === Loop State ===
     private final Timer timer;
     private long lastNanos;
 
+    // === Constructors ===
     public GameLoop(Runnable update) {
         this(dt -> update.run());
     }
@@ -20,6 +22,7 @@ public final class GameLoop {
         timer.setCoalesce(true);
     }
 
+    // === Loop Control ===
     public void start() {
         lastNanos = System.nanoTime();
         if (!timer.isRunning()) timer.start();

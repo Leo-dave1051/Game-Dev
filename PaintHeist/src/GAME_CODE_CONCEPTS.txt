@@ -1,0 +1,103 @@
+PAINTHEIST GAME CODE - DATA STRUCTURES & ALGORITHMS
+====================================================
+
+This report identifies the requested concepts in the Java game code.
+Line numbers refer to the current source files.
+
+1. OOP
+
+Encapsulation
+- GamePanel.java:172-173: private forgery history fields keep UI/game state hidden.
+- MuseumLevel.java:10-31: fields are private; callers use public methods such as get(),
+  all(), getWalls(), getDoors(), and getPlayerStart().
+- InteractiveDoor.java:10-18: door state and coordinates are private, with controlled
+  access through getters and open()/close()/toggle().
+
+Abstraction
+- MuseumLevel.java:86-95: MuseumLevel.get() and MuseumLevel.all() hide level creation,
+  while createLevels() is private.
+- MuseumMap.java:428-484: findPath() exposes a path-finding operation without requiring
+  callers to manage the A* implementation details.
+- Interfaces are used as abstractions, for example List<Guard> and
+  Queue<Integer>, allowing the code to depend on behavior rather than a
+  specific collection implementation.
+
+Inheritance
+- GamePanel.java:41: GamePanel extends JPanel.
+- LoadingPanel.java:21: LoadingPanel extends JPanel.
+- StoryboardPanel.java:31: StoryboardPanel extends JPanel.
+- StudioSplashPanel.java:25: StudioSplashPanel extends JPanel.
+
+Polymorphism
+- GamePanel.java:1037: paintComponent(Graphics) overrides JPanel's method.
+- LoadingPanel.java:141: paintComponent(Graphics) overrides JPanel's method.
+- StoryboardPanel.java:275: paintComponent(Graphics) overrides JPanel's method.
+- GamePanel.java:212-310: anonymous MouseAdapter classes override mousePressed(),
+  mouseReleased(), mouseDragged(), and mouseMoved().
+
+2. Arrays
+- MuseumMap.java:442-443: stepX and stepY arrays are used by A* pathfinding.
+- GuardSpriteSheetExtractor.java:139-141: pixels and visited arrays hold sprite pixel
+  data and flood-fill state.
+- GamePanel.java:1846-2186: sprite frame arrays and color/palette arrays are used for
+  animation and forgery rendering.
+
+3. Linked Lists
+- MuseumProps.java:170: java.util.LinkedList is used as the queue implementation
+  for flood-fill background removal.
+- The code uses LinkedList explicitly rather than a custom linked-node class.
+
+4. Stacks
+- GamePanel.java:172-173: forgeryUndoList and forgeryRedoList store forgery snapshots.
+- undoForgeryStroke() removes the final element from forgeryUndoList.
+- redoForgeryStroke() removes the final element from forgeryRedoList.
+- This is LIFO stack behavior, implemented with ArrayList rather than
+  java.util.Stack.
+
+5. Queues
+- MuseumProps.java:170-203: Queue<int[]> with LinkedList performs breadth-first
+  flood-fill traversal.
+- GuardSpriteSheetExtractor.java:141-158: Queue<Integer> with ArrayDeque performs
+  breadth-first background removal.
+- MuseumMap.java:434-463: PriorityQueue<Node> stores A* frontier nodes in lowest-score
+  order.
+
+6. Searching Algorithms
+- MuseumMap.java:428-484: findPath() performs A* search over a grid graph.
+- MuseumMap.java: nearestCell(), isCellWalkable(), and closed.contains(...)
+  are used during the search.
+- GamePanel.java: linear searches scan lists and arrays for matching UI bounds,
+  levels, and objects.
+- MuseumMap.java:332-344: getNearbyDoor() and getDoorIntersecting() linearly scan
+  the doors list.
+
+7. Sorting Algorithms
+- No explicit sorting algorithm was found in the current Java sources.
+- There are no Arrays.sort(), Collections.sort(), or custom sort methods.
+- MuseumMap.java:434-463 uses PriorityQueue<Node> to keep A* nodes ordered by score;
+  this is a heap/priority queue, not an explicit sort operation.
+
+8. Recursion
+- StudioSplashPanel.java:157-163: findNode(Node parent, String name) recursively
+  searches the XML DOM tree by calling itself for each child node.
+
+9. Trees
+- StudioSplashPanel.java:157-163: findNode() traverses the Java XML DOM tree.
+- The DOM nodes form a tree, and the recursive search visits child nodes until
+  the requested node name is found.
+
+10. Graphs
+- MuseumMap.java:428-484: findPath() treats the museum grid as a graph.
+- Each grid cell is a vertex; neighboring walkable cells are edges.
+- The implementation uses A* with g-cost, heuristic score, previous-node
+  mappings, and a closed set.
+
+11. Algorithm Analysis and Big O Notation
+- A* pathfinding: typical O(E log V) time with a priority queue and O(V)
+  auxiliary space for costs, previous links, and closed cells.
+- Flood-fill queue traversal: O(P) time and O(P) auxiliary space for P pixels,
+  because each pixel is visited once.
+- Linear UI/object searches: O(N) time for N items.
+- Stack undo/redo operations: O(1) for remove/add at the end of ArrayList,
+  excluding the O(W*H) image cloning performed by cloneCanvas().
+- Array access in pathfinding: O(1) for a direct index lookup.

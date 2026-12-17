@@ -1,6 +1,7 @@
 import java.awt.Rectangle;
 
 public final class MovableObject {
+    // === Movable Object State ===
     private final String name;
     private final int width;
     private final int height;
@@ -10,6 +11,7 @@ public final class MovableObject {
     private double x;
     private double y;
 
+    // === Constructor ===
     public MovableObject(String name, double x, double y, int width, int height,
                          boolean movable, boolean requiresSprint, double noiseRadius) {
         this.name = name;
@@ -22,6 +24,7 @@ public final class MovableObject {
         this.noiseRadius = noiseRadius;
     }
 
+    // === Getters and Movement Rules ===
     public String getName() { return name; }
     public Rectangle getBounds() {
         return new Rectangle((int) Math.round(x), (int) Math.round(y), width, height);
@@ -36,6 +39,7 @@ public final class MovableObject {
         y += dy;
     }
 
+    // === Level Configuration Data ===
     public static final class Data {
         private final String name;
         private final Rectangle bounds;

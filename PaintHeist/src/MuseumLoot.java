@@ -4,6 +4,7 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 
 public final class MuseumLoot {
+    // === Loot Types ===
     public enum LootType {
         CHALICE,
         CLOCK,
@@ -22,6 +23,7 @@ public final class MuseumLoot {
     private final int value;
     private boolean collected;
 
+    // === Constructor ===
     public MuseumLoot(int id, String name, LootType type, int x, int y, int value) {
         this.id = id;
         this.name = name;
@@ -33,6 +35,7 @@ public final class MuseumLoot {
         this.value = value;
     }
 
+    // === Getters and Collection State ===
     public int getId() { return id; }
     public String getName() { return name; }
     public LootType getType() { return type; }
@@ -55,6 +58,7 @@ public final class MuseumLoot {
         return new Rectangle(x - 16, y - 16, width + 32, height + 32);
     }
 
+    // === Loot Rendering ===
     public void draw(Graphics2D g, boolean playerNear, long animTick) {
         if (collected) return;
 

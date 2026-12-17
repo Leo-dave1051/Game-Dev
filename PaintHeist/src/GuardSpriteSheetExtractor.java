@@ -8,6 +8,9 @@ import java.util.Queue;
 import javax.imageio.ImageIO;
 
 public final class GuardSpriteSheetExtractor {
+    // DSA CONCEPT: ARRAYS
+    // Nested arrays store frame counts and crop positions for actions and directions.
+    // === Guard Sprite Layout Constants ===
     private static final int FRAME_WIDTH = 96;
     private static final int FRAME_HEIGHT = 192;
     private static final int FRAME_SLOTS = 4;
@@ -40,6 +43,7 @@ public final class GuardSpriteSheetExtractor {
     private static final double[] ROW_HEIGHTS = {.145, .130, .135};
     private static final double[] FRAME_WIDTHS = {.060, .052, .052};
 
+    // === Entry Point and Asset Generation ===
     private GuardSpriteSheetExtractor() { }
 
     public static int getFrameCount(int action, int direction) {
@@ -103,6 +107,7 @@ public final class GuardSpriteSheetExtractor {
         return frames;
     }
 
+    // === Frame Cropping and Queue-Based Background Removal ===
     public static BufferedImage[][][] loadAtlases(BufferedImage[] atlases) throws IOException {
         if (atlases.length != ACTIONS.length) {
             throw new IOException("Expected " + ACTIONS.length + " guard animation atlases.");
@@ -125,6 +130,7 @@ public final class GuardSpriteSheetExtractor {
         return frames;
     }
 
+    // Queue-based flood fill removes connected background pixels from a cropped frame.
     private static BufferedImage cropFrame(BufferedImage sheet, double centerX, double top,
                                            double height, double width) {
         int sourceWidth = Math.max(1, (int) Math.round(sheet.getWidth() * width));
@@ -138,6 +144,8 @@ public final class GuardSpriteSheetExtractor {
         int background = sheet.getRGB(sourceX, sourceY);
         int[] pixels = sheet.getRGB(sourceX, sourceY, sourceWidth, sourceHeight, null, 0, sourceWidth);
         boolean[] visited = new boolean[pixels.length];
+        // DSA CONCEPT: ARRAYDEQUE AND QUEUE
+        // ArrayDeque is used as a queue for breadth-first removal of matching background pixels.
         Queue<Integer> queue = new ArrayDeque<>();
         for (int x = 0; x < sourceWidth; x++) {
             enqueueBackground(pixels, visited, queue, x, background);

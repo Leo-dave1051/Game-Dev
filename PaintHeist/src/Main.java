@@ -20,12 +20,14 @@ import javax.swing.SwingWorker;
 import java.util.concurrent.ExecutionException;
 
 public class Main {
+    // === Application Window and State ===
     private static JFrame window;
     private static Rectangle windowedBounds;
     private static boolean fullScreen;
     private static volatile Clip backgroundMusicClip;
     private static long backgroundMusicGeneration;
 
+    // === Application Startup ===
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             window = new JFrame("PaintHeist");
@@ -106,6 +108,7 @@ public class Main {
             "PaintHeist startup error", JOptionPane.ERROR_MESSAGE);
     }
 
+    // === Full-Screen Control ===
     static boolean isFullScreen() {
         return fullScreen;
     }
@@ -137,6 +140,7 @@ public class Main {
         window.requestFocus();
     }
 
+    // === Background Music ===
     private static void startBackgroundMusic(String fileName) {
         stopBackgroundMusic();
         final long generation;
@@ -192,6 +196,7 @@ public class Main {
         }
     }
 
+    // === Custom Cursor ===
     private static void applyCustomCursor(JFrame frame) {
         Cursor brushCursor = loadCursor("brush_painted.png", new Point(6, 6), "PaintBrushCursor");
         if (brushCursor == null) {

@@ -7,6 +7,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class MasterpieceCatalog {
+    // DSA CONCEPT: HASHMAP
+    // Maps provide key-based caching for masterpieces, palettes, and artist names.
+    // === Painting Constants and Caches ===
     public static final int CANVAS_WIDTH = 224;
     public static final int CANVAS_HEIGHT = 136;
 
@@ -14,6 +17,7 @@ public final class MasterpieceCatalog {
     private static final Map<String, Color[]> PALETTES = new HashMap<>();
     private static final Map<String, String> ARTISTS = new HashMap<>();
 
+    // === Catalog Access ===
     private MasterpieceCatalog() { }
 
     public static synchronized BufferedImage getMasterpiece(String name) {
@@ -58,6 +62,7 @@ public final class MasterpieceCatalog {
         return "EASY";
     }
 
+    // === Procedural Painting Rendering ===
     private static BufferedImage renderMasterpiece(String name) {
         BufferedImage img = new BufferedImage(CANVAS_WIDTH, CANVAS_HEIGHT, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();

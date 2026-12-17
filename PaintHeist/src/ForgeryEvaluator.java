@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
  * - Position / Spatial Accuracy (30%)
  */
 public final class ForgeryEvaluator {
+    // === Evaluation Result and Constants ===
     public static final Color BLANK_CANVAS_COLOR = new Color(245, 238, 220);
 
     public static final class EvaluationBreakdown {
@@ -35,6 +36,8 @@ public final class ForgeryEvaluator {
         return evaluateBreakdown(original, fake, palette).getOverallScore();
     }
 
+    // === Accuracy Evaluation ===
+    // The result combines blank-area, color, shape, and position checks.
     public static EvaluationBreakdown evaluateBreakdown(BufferedImage original, BufferedImage fake, Color[] palette) {
         if (original == null || fake == null) {
             return new EvaluationBreakdown(10, 10, 10, 10);
@@ -47,6 +50,8 @@ public final class ForgeryEvaluator {
         }
 
         // 1. Check blank canvas ratio
+        // DSA CONCEPT: ARRAY-LIKE PIXEL SCANNING
+        // The evaluator linearly scans image pixels and tracks totals in scalar counters.
         int blankPixels = 0;
         int totalPixels = 0;
         int blankR = BLANK_CANVAS_COLOR.getRed();

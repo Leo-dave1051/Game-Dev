@@ -23,6 +23,9 @@ import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 public final class StudioSplashPanel extends JPanel {
+    // OOP CONCEPT: INHERITANCE
+    // StudioSplashPanel extends JPanel to show the opening studio screen.
+    // === Splash Screen Configuration ===
     private static final long serialVersionUID = 1L;
     private static final int WIDTH = 960;
     private static final int HEIGHT = 600;
@@ -30,6 +33,7 @@ public final class StudioSplashPanel extends JPanel {
     private final Image logoImage;
     private final Runnable onFinished;
 
+    // === Constructor and Splash Timer ===
     public StudioSplashPanel(Runnable onFinished) {
         this.onFinished = onFinished;
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
@@ -61,6 +65,9 @@ public final class StudioSplashPanel extends JPanel {
     }
 
     @Override
+    // === Rendering and Drawing ===
+    // OOP CONCEPT: POLYMORPHISM (METHOD OVERRIDING)
+    // This overrides JPanel's paintComponent to draw the splash screen.
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         Graphics2D g = (Graphics2D) graphics.create();
@@ -154,6 +161,10 @@ public final class StudioSplashPanel extends JPanel {
         }
     }
 
+    // === XML DOM Helper ===
+    // This recursively searches the GIF metadata tree for a named XML node.
+    // DSA CONCEPT: RECURSION AND TREE SEARCH
+    // The XML DOM is a tree, and findNode calls itself on child nodes until it finds a match.
     private static Node findNode(Node parent, String name) {
         if (name.equals(parent.getNodeName())) return parent;
         for (Node child = parent.getFirstChild(); child != null; child = child.getNextSibling()) {
