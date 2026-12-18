@@ -68,6 +68,7 @@ public final class LevelManager {
     private final Set<String> equippedItems = new HashSet<>();
     private int unlockedLevels = 1;
     private boolean tutorialSeen = false;
+    private boolean storyboardSeen = false;
     private int totalRewards;
     private int unlockedOutfitsMask = 1;
     private int selectedOutfit;
@@ -98,6 +99,15 @@ public final class LevelManager {
 
     public void markTutorialSeen() {
         tutorialSeen = true;
+        save();
+    }
+
+    public boolean shouldShowStoryboard() {
+        return !storyboardSeen;
+    }
+
+    public void markStoryboardSeen() {
+        storyboardSeen = true;
         save();
     }
 
@@ -325,6 +335,7 @@ public final class LevelManager {
                 // Existing save files predate tutorial tracking and belong to returning players.
                 tutorialSeen = true;
             }
+            storyboardSeen = "true".equalsIgnoreCase(props.getProperty("storyboardSeen", "false"));
             unlockedLevels = Math.max(1, Math.min(bestScores.length,
                 parseInt(props.getProperty("unlockedLevels"), 1)));
             totalRewards = Math.max(0, parseInt(props.getProperty("totalRewards"), 0));
@@ -387,6 +398,7 @@ public final class LevelManager {
         props.setProperty("visionConesEnabled", Boolean.toString(visionConesEnabled));
         props.setProperty("promptsEnabled", Boolean.toString(promptsEnabled));
         props.setProperty("tutorialSeen", Boolean.toString(tutorialSeen));
+        props.setProperty("storyboardSeen", Boolean.toString(storyboardSeen));
         props.setProperty("muted", Boolean.toString(SoundEffects.isMuted()));
         props.setProperty("volume", Float.toString(SoundEffects.getVolume()));
         for (String key : ALL_EQUIPMENT) {

@@ -39,59 +39,71 @@ public class Main {
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             window.setResizable(true);
             applyCustomCursor(window);
-            boolean firstTime = startupProgress.shouldShowTutorial();
+            boolean showTutorial = startupProgress.shouldShowTutorial();
+            boolean showStoryboard = startupProgress.shouldShowStoryboard();
 
             StudioSplashPanel splashScreen = new StudioSplashPanel(() -> {
-                LoadingPanel loadingScreen = new LoadingPanel(assets -> {
-                    try {
-                        Runnable openGamePanel = () -> {
-                            startBackgroundMusic("bgm.wav");
-                            GamePanel gamePanel = new GamePanel(assets);
-                            gamePanel.setCursor(window.getCursor());
-                            if (firstTime) gamePanel.startTutorialReplay();
-                            window.setContentPane(gamePanel);
-                            window.revalidate();
-                            window.repaint();
-                            window.requestFocus();
-                        };
-                        if (firstTime) {
-                            StoryboardPanel storyboard = new StoryboardPanel(openGamePanel);
-                            storyboard.setCursor(window.getCursor());
-                            window.setContentPane(storyboard);
-                            window.revalidate();
-                            window.repaint();
-                            storyboard.requestFocusInWindow();
-                        } else {
+                Runnable startLoading = () -> {
+                    LoadingPanel loadingScreen = new LoadingPanel(assets -> {
+                        try {
+                            Runnable openGamePanel = () -> {
+                                startBackgroundMusic("bgm.wav");
+                                GamePanel gamePanel = new GamePanel(assets);
+                                gamePanel.setCursor(window.getCursor());
+                                if (showTutorial) gamePanel.startTutorialReplay();
+                                window.setContentPane(gamePanel);
+                                window.revalidate();
+                                window.repaint();
+                                window.requestFocus();
+                            };
                             openGamePanel.run();
+                        } catch (RuntimeException exception) {
+                            showStartupError(exception);
                         }
+                    });
+                    window.setContentPane(loadingScreen);
+                    window.revalidate();
+                    window.repaint();
+
+                    SwingWorker<GamePanel.Assets, Void> assetLoader =
+                        new SwingWorker<GamePanel.Assets, Void>() {
+                            @Override
+                            protected GamePanel.Assets doInBackground() {
+                                return GamePanel.loadAssets();
+                            }
+
+                            @Override
+                            protected void done() {
+                                try {
+                                    loadingScreen.setAssets(get());
+                                } catch (InterruptedException exception) {
+                                    Thread.currentThread().interrupt();
+                                    showStartupError(exception);
+                                } catch (ExecutionException exception) {
+                                    showStartupError(exception.getCause());
+                                }
+                            }
+                        };
+                    assetLoader.execute();
+                };
+
+                if (showStoryboard) {
+                    try {
+                        StoryboardPanel storyboard = new StoryboardPanel(() -> {
+                            startupProgress.markStoryboardSeen();
+                            startLoading.run();
+                        });
+                        storyboard.setCursor(window.getCursor());
+                        window.setContentPane(storyboard);
+                        window.revalidate();
+                        window.repaint();
+                        storyboard.requestFocusInWindow();
                     } catch (RuntimeException exception) {
                         showStartupError(exception);
                     }
-                });
-                window.setContentPane(loadingScreen);
-                window.revalidate();
-                window.repaint();
-
-                SwingWorker<GamePanel.Assets, Void> assetLoader =
-                    new SwingWorker<GamePanel.Assets, Void>() {
-                        @Override
-                        protected GamePanel.Assets doInBackground() {
-                            return GamePanel.loadAssets();
-                        }
-
-                        @Override
-                        protected void done() {
-                            try {
-                                loadingScreen.setAssets(get());
-                            } catch (InterruptedException exception) {
-                                Thread.currentThread().interrupt();
-                                showStartupError(exception);
-                            } catch (ExecutionException exception) {
-                                showStartupError(exception.getCause());
-                            }
-                        }
-                    };
-                assetLoader.execute();
+                } else {
+                    startLoading.run();
+                }
             });
 
             window.setContentPane(splashScreen);

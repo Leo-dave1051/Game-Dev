@@ -6,6 +6,7 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.Dimension;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -76,6 +77,8 @@ public class StoryboardPanel extends JPanel {
     public StoryboardPanel(Runnable onComplete) {
         this.onComplete = onComplete;
         setBackground(BG_TOP);
+        setPreferredSize(new Dimension(960, 600));
+        setDoubleBuffered(true);
         setFocusable(true);
         buildScript();
 
